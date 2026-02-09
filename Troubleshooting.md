@@ -1,0 +1,404 @@
+# Troubleshooting
+
+This page covers common issues and their solutions.
+
+## Startup Issues
+
+### "Connection refused" to PostgreSQL
+
+**Symptom:**
+```
+sqlalchemy.exc.OperationalError: connection refused
+```
+
+**Solutions:**
+
+1. Check if PostgreSQL is running:
+   ```bash
+   docker compose ps postgres
+   ```
+
+2. Check the port in your `.env`:
+   ```bash
+   # Should be 5433 for Docker Compose setup
+   DATABASE_URL=postgresql+asyncpg://axigraph:axigraph@localhost:5433/axigraph
+   ```
+
+3. Wait for PostgreSQL to be ready:
+   ```bash
+   docker compose logs -f postgres
+   # Look for "database system is ready to accept connections"
+   ```
+
+### "Connection refused" to Redis
+
+**Symptom:**
+```
+redis.exceptions.ConnectionError: Connection refused
+```
+
+**Solution:**
+```bash
+docker compose up -d redis
+docker compose logs redis
+```
+
+### "Address already in use"
+
+**Symptom:**
+```
+OSError: [Errno 98] Address already in use
+```
+
+**Solutions:**
+
+1. Find what's using the port:
+   ```bash
+   lsof -i :8000
+   # or
+   netstat -tlnp | grep 8000
+   ```
+
+2. Kill the process:
+   ```bash
+   kill <PID>
+   ```
+
+3. Or use a different port:
+   ```bash
+   uvicorn app.main:app --port 8001
+   ```
+
+## Authentication Issues
+
+### "Token validation failed"
+
+**Symptom:**
+```json
+{"detail": "Token validation failed: ..."}
+```
+
+**Solutions:**
+
+1. Check Zitadel is running:
+   ```bash
+   curl http://localhost:8080/debug/ready
+   ```
+
+2. Verify `ZITADEL_ISSUER` in `.env` matches Zitadel URL:
+   ```bash
+   ZITADEL_ISSUER=http://localhost:8080
+   ```
+
+3. Token may be expired - get a new one
+
+4. Clear JWKS cache by restarting the API server
+
+### "Not authenticated"
+
+**Symptom:**
+```json
+{"detail": "Not authenticated"}
+```
+
+**Solutions:**
+
+1. Ensure the `Authorization` header is included:
+   ```bash
+   curl -H "Authorization: Bearer <token>" ...
+   ```
+
+2. Check the token format (should be `Bearer <token>`, not just `<token>`)
+
+### CORS Errors in Browser
+
+**Symptom:**
+```
+Access to fetch at 'http://localhost:8000/...' from origin 'http://localhost:3000'
+has been blocked by CORS policy
+```
+
+**Solution:**
+
+Add your frontend URL to `CORS_ORIGINS` in `.env`:
+```bash
+CORS_ORIGINS=["http://localhost:3000","http://localhost:3001"]
+```
+
+Then restart the API server.
+
+## Database Issues
+
+### Migration Errors
+
+**Symptom:**
+```
+alembic.util.exc.CommandError: Can't locate revision identified by '...'
+```
+
+**Solutions:**
+
+1. Check current revision:
+   ```bash
+   alembic current
+   ```
+
+2. If database is ahead of code, downgrade:
+   ```bash
+   alembic downgrade <target_revision>
+   ```
+
+3. If completely out of sync, reset:
+   ```bash
+   # WARNING: This deletes all data
+   docker compose down -v
+   docker compose up -d
+   alembic upgrade head
+   ```
+
+### "Table already exists"
+
+**Symptom:**
+```
+sqlalchemy.exc.ProgrammingError: relation "projects" already exists
+```
+
+**Solution:**
+
+Stamp the database with the current revision:
+```bash
+alembic stamp head
+```
+
+### "Column does not exist"
+
+**Symptom:**
+```
+sqlalchemy.exc.ProgrammingError: column "new_column" does not exist
+```
+
+**Solution:**
+
+Run pending migrations:
+```bash
+alembic upgrade head
+```
+
+## API Errors
+
+### 500 Internal Server Error
+
+**Symptom:**
+```json
+Internal Server Error
+```
+
+**Solutions:**
+
+1. Check the server logs in your terminal
+
+2. Enable debug mode in `.env`:
+   ```bash
+   DEBUG=true
+   ```
+
+3. Test the specific operation in Python:
+   ```python
+   import asyncio
+   from app.services.project_service import ProjectService
+   # ... debug interactively
+   ```
+
+### 422 Validation Error
+
+**Symptom:**
+```json
+{
+  "detail": [
+    {
+      "loc": ["body", "name"],
+      "msg": "field required",
+      "type": "value_error.missing"
+    }
+  ]
+}
+```
+
+**Solution:**
+
+Check your request body matches the expected schema. See [[API Reference]] for required fields.
+
+### "Not Found" for New Endpoints
+
+**Symptom:**
+```json
+{"detail": "Not Found"}
+```
+
+**Solutions:**
+
+1. Restart the server to pick up new routes:
+   ```bash
+   # Kill and restart uvicorn
+   pkill -f uvicorn
+   uvicorn app.main:app --reload
+   ```
+
+2. Check the router is registered in `app/api/v1/__init__.py`
+
+3. Verify the endpoint path is correct
+
+## Docker Issues
+
+### Containers Keep Restarting
+
+**Solution:**
+```bash
+# Check logs for the failing container
+docker compose logs zitadel
+
+# Check health status
+docker compose ps
+```
+
+### Out of Disk Space
+
+**Solution:**
+```bash
+# Remove unused Docker resources
+docker system prune -a
+
+# Remove only unused volumes
+docker volume prune
+```
+
+### Can't Connect to Container Services
+
+**Solutions:**
+
+1. Check container is running:
+   ```bash
+   docker compose ps
+   ```
+
+2. Check port mappings:
+   ```bash
+   docker compose port postgres 5432
+   ```
+
+3. Check container logs:
+   ```bash
+   docker compose logs <service>
+   ```
+
+## Performance Issues
+
+### Slow Database Queries
+
+**Solutions:**
+
+1. Enable SQL logging:
+   ```bash
+   DEBUG=true
+   ```
+
+2. Check for missing indexes
+
+3. Use `EXPLAIN ANALYZE` in psql:
+   ```sql
+   EXPLAIN ANALYZE SELECT * FROM projects WHERE owner_id = '...';
+   ```
+
+### High Memory Usage
+
+**Solutions:**
+
+1. Check container resource usage:
+   ```bash
+   docker stats
+   ```
+
+2. Limit container memory in `compose.yaml`:
+   ```yaml
+   services:
+     postgres:
+       deploy:
+         resources:
+           limits:
+             memory: 512M
+   ```
+
+## Zitadel Issues
+
+### Login Page Shows Error
+
+**Solutions:**
+
+1. Check Zitadel logs:
+   ```bash
+   docker compose logs zitadel
+   ```
+
+2. Verify redirect URIs match exactly in Zitadel console
+
+3. Clear browser cookies and try again
+
+### Can't Create Applications
+
+**Solution:**
+
+Ensure you're logged in as admin and have the correct organization selected.
+
+## Getting Help
+
+If you can't resolve an issue:
+
+1. Check the [FastAPI documentation](https://fastapi.tiangolo.com/)
+2. Check the [SQLAlchemy documentation](https://docs.sqlalchemy.org/)
+3. Search existing [GitHub issues](https://github.com/your-org/axigraph-api/issues)
+4. Create a new issue with:
+   - Steps to reproduce
+   - Expected behavior
+   - Actual behavior
+   - Error messages/logs
+   - Environment details (OS, Python version, etc.)
+
+## Quick Reference
+
+### Restart Everything
+
+```bash
+docker compose restart
+pkill -f uvicorn
+uvicorn app.main:app --reload
+```
+
+### Reset Database
+
+```bash
+docker compose down -v
+docker compose up -d
+alembic upgrade head
+```
+
+### View All Logs
+
+```bash
+docker compose logs -f
+```
+
+### Check Service Health
+
+```bash
+# API
+curl http://localhost:8000/health
+
+# Zitadel
+curl http://localhost:8080/debug/ready
+
+# PostgreSQL
+docker exec axigraph-postgres pg_isready
+
+# Redis
+docker exec axigraph-redis redis-cli ping
+```
