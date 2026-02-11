@@ -20,8 +20,8 @@ sqlalchemy.exc.OperationalError: connection refused
 
 2. Check the port in your `.env`:
    ```bash
-   # Should be 5433 for Docker Compose setup
-   DATABASE_URL=postgresql+asyncpg://axigraph:axigraph@localhost:5433/axigraph
+   # Port 5432 for both Full Docker and Hybrid modes
+   DATABASE_URL=postgresql+asyncpg://axigraph:axigraph@localhost:5432/axigraph
    ```
 
 3. Wait for PostgreSQL to be ready:
@@ -330,6 +330,52 @@ docker volume prune
 
 ## Zitadel Issues
 
+### "App not found" or "invalid_request"
+
+**Symptom:**
+```json
+{"error":"invalid_request","error_description":"Errors.App.NotFound"}
+```
+
+**Solution:**
+
+The OAuth applications haven't been created in Zitadel. Run the setup script:
+
+```bash
+python scripts/setup-zitadel.py
+```
+
+Then update your `.env` files with the new credentials and restart services.
+
+### "Unknown error occurred" on Login
+
+**Symptom:** You enter credentials correctly but get a generic error.
+
+**Cause:** Zitadel logs show `Errors.User.GrantRequired` - the project has role checking enabled but users don't have grants.
+
+**Solution:**
+
+Disable project role checking:
+
+```bash
+# Get admin PAT
+docker cp axigraph-zitadel:/zitadel-data/admin.pat /tmp/admin.pat
+PAT=$(cat /tmp/admin.pat)
+
+# Get project ID
+PROJECT_ID=$(curl -s -H "Authorization: Bearer $PAT" \
+  -X POST "http://localhost:8080/management/v1/projects/_search" \
+  -H "Content-Type: application/json" \
+  -d '{"queries":[{"nameQuery":{"name":"Axigraph","method":"TEXT_QUERY_METHOD_EQUALS"}}]}' \
+  | python3 -c "import sys, json; print(json.load(sys.stdin)['result'][0]['id'])")
+
+# Disable role check
+curl -X PUT "http://localhost:8080/management/v1/projects/$PROJECT_ID" \
+  -H "Authorization: Bearer $PAT" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Axigraph", "projectRoleAssertion": false, "projectRoleCheck": false}'
+```
+
 ### Login Page Shows Error
 
 **Solutions:**
@@ -378,6 +424,11 @@ uvicorn app.main:app --reload
 ```bash
 docker compose down -v
 docker compose up -d
+# Wait for Zitadel to initialize
+curl http://localhost:8080/debug/ready
+# Reconfigure Zitadel applications
+python scripts/setup-zitadel.py
+# Update .env files with new credentials, then:
 alembic upgrade head
 ```
 

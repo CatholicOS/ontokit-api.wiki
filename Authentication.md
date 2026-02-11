@@ -43,6 +43,10 @@ Open http://localhost:8080 in your browser.
 Run the setup script to create the necessary applications:
 
 ```bash
+# Activate virtual environment first (if using hybrid mode)
+source .venv/bin/activate
+
+# Run setup script
 python scripts/setup-zitadel.py
 ```
 
@@ -52,19 +56,85 @@ The script will:
 3. Create a native application (for desktop clients/CLI)
 4. Create an API application (for backend services)
 
-Copy the output credentials to your `.env` file.
+**Example output:**
 
-### 4. Manual Setup
+```
+============================================================
+Axigraph Zitadel Setup
+============================================================
+Waiting for Zitadel to be ready...
+Zitadel is ready!
+Getting admin token...
+  Using PAT from Zitadel container
+Creating Axigraph project...
+  Created project: 359278488424808454
+Creating web application...
+  Created web app - Client ID: 359278488458428422
+Creating native application for desktop clients...
+  Created native app - Client ID: 359278488491982854
+Creating API application...
+  Created API app - Client ID: 359278488542314502
+
+============================================================
+Setup Complete!
+============================================================
+
+Add these to your .env files:
+
+# axigraph-api/.env
+ZITADEL_ISSUER=http://localhost:8080
+ZITADEL_CLIENT_ID=359278488491982854
+
+# axigraph-web/.env.local
+ZITADEL_ISSUER=http://localhost:8080
+ZITADEL_CLIENT_ID=359278488458428422
+ZITADEL_CLIENT_SECRET=trY6z1Azffw4FjOt2ZTNrAd2uvSOT0deFNKQeSr6XieHGsGGhepQpKjWgLNChjKl
+```
+
+### 4. Update Environment Files
+
+Copy the credentials from the script output to your environment files:
+
+**axigraph-api/.env:**
+```bash
+ZITADEL_ISSUER=http://localhost:8080
+ZITADEL_CLIENT_ID=<native-app-client-id>
+```
+
+**axigraph-web/.env.local:**
+```bash
+ZITADEL_ISSUER=http://localhost:8080
+NEXT_PUBLIC_ZITADEL_ISSUER=http://localhost:8080
+ZITADEL_CLIENT_ID=<web-app-client-id>
+NEXT_PUBLIC_ZITADEL_CLIENT_ID=<web-app-client-id>
+ZITADEL_CLIENT_SECRET=<web-app-client-secret>
+```
+
+### 5. Restart Services
+
+After updating environment files, restart the services:
+
+```bash
+# If using Full Docker mode
+docker compose restart api
+
+# If using Hybrid mode, restart your local uvicorn process
+# Also restart the Next.js frontend
+```
+
+---
+
+## Manual Setup
 
 If the automatic setup doesn't work, follow these steps:
 
-#### Create a Project
+### Create a Project
 
 1. Go to **Projects** > **Create Project**
 2. Name: `Axigraph`
-3. Enable "Assert Roles on Authentication"
+3. **Important:** Leave "Assert Roles on Authentication" and "Check User Grants" **disabled** (these are advanced features that require additional configuration)
 
-#### Create Web Application
+### Create Web Application
 
 1. In the Axigraph project, go to **Applications** > **New**
 2. Select **Web Application**
@@ -73,9 +143,10 @@ If the automatic setup doesn't work, follow these steps:
    - **Redirect URIs**: `http://localhost:3000/api/auth/callback/zitadel`
    - **Post Logout URIs**: `http://localhost:3000`
    - **Auth Method**: `POST` (client secret sent in body)
+   - **Dev Mode**: Enabled (allows http:// redirect URIs)
 5. Note the **Client ID** and **Client Secret**
 
-#### Create Native Application (for Device Flow)
+### Create Native Application (for Device Flow)
 
 1. Create another application
 2. Select **Native Application**
@@ -86,15 +157,7 @@ If the automatic setup doesn't work, follow these steps:
    - **Auth Method**: None (public client)
 5. Note the **Client ID**
 
-### 5. Update Environment Variables
-
-Add the credentials to your `.env`:
-
-```bash
-ZITADEL_ISSUER=http://localhost:8080
-ZITADEL_CLIENT_ID=<your-client-id>
-ZITADEL_CLIENT_SECRET=<your-client-secret>
-```
+---
 
 ## JWT Token Validation
 
@@ -219,12 +282,13 @@ curl -X POST http://localhost:8000/api/v1/auth/device/token \
 ### Via API (with admin token)
 
 ```bash
-# Get admin PAT from /zitadel-data/admin.pat in the container
-docker exec axigraph-zitadel cat /zitadel-data/admin.pat
+# Get admin PAT from the Zitadel container
+docker cp axigraph-zitadel:/zitadel-data/admin.pat /tmp/admin.pat
+PAT=$(cat /tmp/admin.pat)
 
 # Create user
 curl -X POST http://localhost:8080/management/v1/users/human \
-  -H "Authorization: Bearer <admin-pat>" \
+  -H "Authorization: Bearer $PAT" \
   -H "Content-Type: application/json" \
   -d '{
     "userName": "testuser",
@@ -243,6 +307,43 @@ curl -X POST http://localhost:8080/management/v1/users/human \
 ```
 
 ## Troubleshooting
+
+### "App not found" or "invalid_request"
+
+The OAuth application hasn't been created in Zitadel. Run the setup script:
+
+```bash
+python scripts/setup-zitadel.py
+```
+
+Then update your `.env` files with the new credentials.
+
+### "Unknown error occurred" on Login
+
+This usually means "User Grant Required". The Axigraph project has role checking enabled but users don't have grants. Fix by disabling role check:
+
+```bash
+# Get admin PAT
+docker cp axigraph-zitadel:/zitadel-data/admin.pat /tmp/admin.pat
+PAT=$(cat /tmp/admin.pat)
+
+# Get project ID
+PROJECT_ID=$(curl -s -H "Authorization: Bearer $PAT" \
+  -X POST "http://localhost:8080/management/v1/projects/_search" \
+  -H "Content-Type: application/json" \
+  -d '{"queries":[{"nameQuery":{"name":"Axigraph","method":"TEXT_QUERY_METHOD_EQUALS"}}]}' \
+  | python3 -c "import sys, json; print(json.load(sys.stdin)['result'][0]['id'])")
+
+# Disable role check
+curl -X PUT "http://localhost:8080/management/v1/projects/$PROJECT_ID" \
+  -H "Authorization: Bearer $PAT" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Axigraph",
+    "projectRoleAssertion": false,
+    "projectRoleCheck": false
+  }'
+```
 
 ### "Token validation failed"
 
@@ -265,6 +366,16 @@ CORS_ORIGINS=["http://localhost:3000"]
 ### Zitadel Login Loop
 
 Clear cookies and try again. Check that redirect URIs match exactly.
+
+### After Database Reset
+
+If you reset the database with `docker compose down -v`, you need to reconfigure Zitadel:
+
+1. Run `docker compose up -d` to start fresh
+2. Wait for Zitadel to initialize
+3. Run `python scripts/setup-zitadel.py` to create applications
+4. Update `.env` files with new credentials
+5. Restart services
 
 ## Next Steps
 

@@ -4,12 +4,25 @@ Axigraph uses PostgreSQL as its primary database with SQLAlchemy 2.0 (async) as 
 
 ## Architecture
 
+The stack uses a **single PostgreSQL instance** shared between Zitadel and Axigraph:
+
 ```
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│   FastAPI       │────>│   SQLAlchemy    │────>│   PostgreSQL    │
-│   (async)       │     │   (asyncpg)     │     │   (port 5433)   │
-└─────────────────┘     └─────────────────┘     └─────────────────┘
+┌─────────────────────────────────────────────────────────────────┐
+│                    PostgreSQL (port 5432)                       │
+├─────────────────────────────┬───────────────────────────────────┤
+│   Database: zitadel         │     Database: axigraph            │
+│   User: zitadel             │     User: axigraph                │
+│   Purpose: Identity data    │     Purpose: Application data     │
+└─────────────────────────────┴───────────────────────────────────┘
+                                         │
+                                         ▼
+┌─────────────────┐     ┌─────────────────┐
+│   FastAPI       │────>│   SQLAlchemy    │
+│   (async)       │     │   (asyncpg)     │
+└─────────────────┘     └─────────────────┘
 ```
+
+The databases are created automatically by `scripts/init-db.sh` when the PostgreSQL container first starts.
 
 ## Connection Setup
 
@@ -24,6 +37,13 @@ engine = create_async_engine(
     pool_pre_ping=True,   # Verify connections before use
 )
 ```
+
+### Connection URLs by Mode
+
+| Mode | Connection URL |
+|------|---------------|
+| Full Docker | `postgresql+asyncpg://axigraph:axigraph@postgres:5432/axigraph` |
+| Hybrid | `postgresql+asyncpg://axigraph:axigraph@localhost:5432/axigraph` |
 
 ## Models
 
@@ -82,6 +102,18 @@ alembic upgrade head
 
 # Apply specific migration
 alembic upgrade <revision_id>
+```
+
+### Running Migrations in Docker
+
+If using Full Docker mode:
+
+```bash
+# Run migrations inside the API container
+docker compose exec api alembic upgrade head
+
+# Or generate a new migration
+docker compose exec api alembic revision --autogenerate -m "Add new table"
 ```
 
 ### Rollback Migrations
@@ -204,7 +236,14 @@ async def list_projects(db: AsyncSession = Depends(get_db)):
 docker exec -it axigraph-postgres psql -U axigraph -d axigraph
 
 # Or connect directly (if psql is installed locally)
-psql -h localhost -p 5433 -U axigraph -d axigraph
+psql -h localhost -p 5432 -U axigraph -d axigraph
+```
+
+### Connecting to Zitadel's Database
+
+```bash
+# For debugging Zitadel issues
+docker exec -it axigraph-postgres psql -U zitadel -d zitadel
 ```
 
 ### Common psql Commands
@@ -221,6 +260,12 @@ psql -h localhost -p 5433 -U axigraph -d axigraph
 
 -- Query data
 SELECT * FROM projects LIMIT 10;
+
+-- List all databases
+\l
+
+-- Switch database
+\c axigraph
 ```
 
 ## Troubleshooting
@@ -232,6 +277,25 @@ Check that PostgreSQL is running:
 ```bash
 docker compose ps postgres
 docker compose logs postgres
+```
+
+Verify the database was initialized correctly:
+
+```bash
+# Check if both databases exist
+docker exec axigraph-postgres psql -U postgres -c "\l"
+```
+
+### Database Not Initialized
+
+If the databases aren't created, the init script may not have run. Check:
+
+```bash
+# View init script logs
+docker compose logs postgres | grep init
+
+# Manually run init (if needed)
+docker exec axigraph-postgres psql -U postgres -f /docker-entrypoint-initdb.d/init-db.sh
 ```
 
 ### Migration Conflicts
@@ -259,6 +323,24 @@ docker compose up -d postgres
 
 # Wait for it to be ready
 docker compose logs -f postgres
+
+# Re-run migrations (Hybrid mode)
+alembic upgrade head
+
+# Or in Full Docker mode
+docker compose exec api alembic upgrade head
+```
+
+> **Warning:** This will also reset Zitadel's database. You'll need to reconfigure Zitadel applications.
+
+### Reset Only Axigraph Data
+
+To reset only the Axigraph database while keeping Zitadel:
+
+```bash
+# Connect and drop/recreate the database
+docker exec axigraph-postgres psql -U postgres -c "DROP DATABASE axigraph;"
+docker exec axigraph-postgres psql -U postgres -c "CREATE DATABASE axigraph OWNER axigraph;"
 
 # Re-run migrations
 alembic upgrade head
