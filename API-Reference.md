@@ -1,6 +1,6 @@
 # API Reference
 
-The Axigraph API is a RESTful JSON API. Interactive documentation is available at:
+The OntoKit API is a RESTful JSON API. Interactive documentation is available at:
 
 - **Swagger UI**: http://localhost:8000/docs
 - **ReDoc**: http://localhost:8000/redoc

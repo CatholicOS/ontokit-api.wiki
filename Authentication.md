@@ -1,12 +1,12 @@
 # Authentication
 
-Axigraph uses [Zitadel](https://zitadel.com/) as its identity provider, implementing OpenID Connect (OIDC) for authentication.
+OntoKit uses [Zitadel](https://zitadel.com/) as its identity provider, implementing OpenID Connect (OIDC) for authentication.
 
 ## Architecture
 
 ```
 ┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-│   Browser   │────>│  Zitadel    │────>│ Axigraph    │
+│   Browser   │────>│  Zitadel    │────>│ OntoKit    │
 │   (Web App) │<────│  (OIDC)     │<────│    API      │
 └─────────────┘     └─────────────┘     └─────────────┘
                            │
@@ -51,7 +51,7 @@ python scripts/setup-zitadel.py
 ```
 
 The script will:
-1. Create an "Axigraph" project
+1. Create an "OntoKit" project
 2. Create a web application (for the frontend)
 3. Create a native application (for desktop clients/CLI)
 4. Create an API application (for backend services)
@@ -60,13 +60,13 @@ The script will:
 
 ```
 ============================================================
-Axigraph Zitadel Setup
+OntoKit Zitadel Setup
 ============================================================
 Waiting for Zitadel to be ready...
 Zitadel is ready!
 Getting admin token...
   Using PAT from Zitadel container
-Creating Axigraph project...
+Creating OntoKit project...
   Created project: 359278488424808454
 Creating web application...
   Created web app - Client ID: 359278488458428422
@@ -81,11 +81,11 @@ Setup Complete!
 
 Add these to your .env files:
 
-# axigraph-api/.env
+# ontokit-api/.env
 ZITADEL_ISSUER=http://localhost:8080
 ZITADEL_CLIENT_ID=359278488491982854
 
-# axigraph-web/.env.local
+# ontokit-web/.env.local
 ZITADEL_ISSUER=http://localhost:8080
 ZITADEL_CLIENT_ID=359278488458428422
 ZITADEL_CLIENT_SECRET=trY6z1Azffw4FjOt2ZTNrAd2uvSOT0deFNKQeSr6XieHGsGGhepQpKjWgLNChjKl
@@ -95,13 +95,13 @@ ZITADEL_CLIENT_SECRET=trY6z1Azffw4FjOt2ZTNrAd2uvSOT0deFNKQeSr6XieHGsGGhepQpKjWgL
 
 Copy the credentials from the script output to your environment files:
 
-**axigraph-api/.env:**
+**ontokit-api/.env:**
 ```bash
 ZITADEL_ISSUER=http://localhost:8080
 ZITADEL_CLIENT_ID=<native-app-client-id>
 ```
 
-**axigraph-web/.env.local:**
+**ontokit-web/.env.local:**
 ```bash
 ZITADEL_ISSUER=http://localhost:8080
 NEXT_PUBLIC_ZITADEL_ISSUER=http://localhost:8080
@@ -131,14 +131,14 @@ If the automatic setup doesn't work, follow these steps:
 ### Create a Project
 
 1. Go to **Projects** > **Create Project**
-2. Name: `Axigraph`
+2. Name: `OntoKit`
 3. **Important:** Leave "Assert Roles on Authentication" and "Check User Grants" **disabled** (these are advanced features that require additional configuration)
 
 ### Create Web Application
 
-1. In the Axigraph project, go to **Applications** > **New**
+1. In the OntoKit project, go to **Applications** > **New**
 2. Select **Web Application**
-3. Name: `Axigraph Web`
+3. Name: `OntoKit Web`
 4. Configure:
    - **Redirect URIs**: `http://localhost:3000/api/auth/callback/zitadel`
    - **Post Logout URIs**: `http://localhost:3000`
@@ -150,7 +150,7 @@ If the automatic setup doesn't work, follow these steps:
 
 1. Create another application
 2. Select **Native Application**
-3. Name: `Axigraph Desktop`
+3. Name: `OntoKit Desktop`
 4. Configure:
    - **Redirect URIs**: `http://localhost:8400/callback`
    - **Grant Types**: Authorization Code, Refresh Token, Device Code
@@ -283,7 +283,7 @@ curl -X POST http://localhost:8000/api/v1/auth/device/token \
 
 ```bash
 # Get admin PAT from the Zitadel container
-docker cp axigraph-zitadel:/zitadel-data/admin.pat /tmp/admin.pat
+docker cp ontokit-zitadel:/zitadel-data/admin.pat /tmp/admin.pat
 PAT=$(cat /tmp/admin.pat)
 
 # Create user
@@ -320,18 +320,18 @@ Then update your `.env` files with the new credentials.
 
 ### "Unknown error occurred" on Login
 
-This usually means "User Grant Required". The Axigraph project has role checking enabled but users don't have grants. Fix by disabling role check:
+This usually means "User Grant Required". The OntoKit project has role checking enabled but users don't have grants. Fix by disabling role check:
 
 ```bash
 # Get admin PAT
-docker cp axigraph-zitadel:/zitadel-data/admin.pat /tmp/admin.pat
+docker cp ontokit-zitadel:/zitadel-data/admin.pat /tmp/admin.pat
 PAT=$(cat /tmp/admin.pat)
 
 # Get project ID
 PROJECT_ID=$(curl -s -H "Authorization: Bearer $PAT" \
   -X POST "http://localhost:8080/management/v1/projects/_search" \
   -H "Content-Type: application/json" \
-  -d '{"queries":[{"nameQuery":{"name":"Axigraph","method":"TEXT_QUERY_METHOD_EQUALS"}}]}' \
+  -d '{"queries":[{"nameQuery":{"name":"OntoKit","method":"TEXT_QUERY_METHOD_EQUALS"}}]}' \
   | python3 -c "import sys, json; print(json.load(sys.stdin)['result'][0]['id'])")
 
 # Disable role check
@@ -339,7 +339,7 @@ curl -X PUT "http://localhost:8080/management/v1/projects/$PROJECT_ID" \
   -H "Authorization: Bearer $PAT" \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "Axigraph",
+    "name": "OntoKit",
     "projectRoleAssertion": false,
     "projectRoleCheck": false
   }'

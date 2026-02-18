@@ -1,10 +1,10 @@
 # Configuration
 
-The Axigraph API is configured via environment variables. These can be set in a `.env` file in the project root.
+The OntoKit API is configured via environment variables. These can be set in a `.env` file in the project root.
 
 ## Deployment Modes
 
-Axigraph supports two deployment configurations:
+OntoKit supports two deployment configurations:
 
 | Mode | Compose File | Use Case |
 |------|--------------|----------|
@@ -20,7 +20,7 @@ docker compose up -d
 ```
 
 The API container uses Docker hostnames for service discovery:
-- Database: `postgresql+asyncpg://axigraph:axigraph@postgres:5432/axigraph`
+- Database: `postgresql+asyncpg://ontokit:ontokit@postgres:5432/ontokit`
 - Redis: `redis://redis:6379/0`
 - MinIO: `minio:9000`
 
@@ -33,7 +33,7 @@ docker compose -f compose.prod.yaml up -d
 ```
 
 The API uses localhost to connect to Docker containers:
-- Database: `postgresql+asyncpg://axigraph:axigraph@localhost:5432/axigraph`
+- Database: `postgresql+asyncpg://ontokit:ontokit@localhost:5432/ontokit`
 - Redis: `redis://localhost:6379/0`
 - MinIO: `localhost:9000`
 
@@ -60,14 +60,14 @@ The API uses localhost to connect to Docker containers:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `DATABASE_URL` | `postgresql+asyncpg://axigraph:axigraph@localhost:5432/axigraph` | PostgreSQL connection URL |
+| `DATABASE_URL` | `postgresql+asyncpg://ontokit:ontokit@localhost:5432/ontokit` | PostgreSQL connection URL |
 
 **Connection URL Format:**
 ```
 postgresql+asyncpg://username:password@host:port/database
 ```
 
-> **Note:** The stack uses a **single PostgreSQL instance** on port 5432 with separate databases for Zitadel (`zitadel`) and Axigraph (`axigraph`).
+> **Note:** The stack uses a **single PostgreSQL instance** on port 5432 with separate databases for Zitadel (`zitadel`) and OntoKit (`ontokit`).
 
 ### Redis
 
@@ -82,7 +82,7 @@ postgresql+asyncpg://username:password@host:port/database
 | `MINIO_ENDPOINT` | `localhost:9000` | MinIO server endpoint |
 | `MINIO_ACCESS_KEY` | `minio` | Access key (username) |
 | `MINIO_SECRET_KEY` | `minio123` | Secret key (password) |
-| `MINIO_BUCKET` | `axigraph` | Default bucket name |
+| `MINIO_BUCKET` | `ontokit` | Default bucket name |
 | `MINIO_SECURE` | `false` | Use HTTPS (`true`/`false`) |
 
 ### Zitadel Authentication
@@ -106,7 +106,7 @@ postgresql+asyncpg://username:password@host:port/database
 
 Example:
 ```bash
-CORS_ORIGINS=["http://localhost:3000","http://localhost:5173","https://app.axigraph.io"]
+CORS_ORIGINS=["http://localhost:3000","http://localhost:5173","https://app.ontokit.dev"]
 ```
 
 ### GitHub Integration (Optional)
@@ -158,7 +158,7 @@ These variables customize the infrastructure services when using `compose.prod.y
 | `ZITADEL_URL` | `http://localhost:8080` | Full Zitadel URL |
 | `ZITADEL_LOGIN_URL` | `http://localhost:8081` | Login UI URL |
 | `ZITADEL_DB_PASSWORD` | `zitadel` | Zitadel database user password |
-| `ZITADEL_ORG_NAME` | `Axigraph` | Initial organization name |
+| `ZITADEL_ORG_NAME` | `OntoKit` | Initial organization name |
 | `ZITADEL_ADMIN_USER` | `admin` | Admin username |
 | `ZITADEL_ADMIN_PASSWORD` | `Admin123!` | Admin password |
 | `ZITADEL_REQUIRE_PASSWORD_CHANGE` | `true` | Force password change on first login |
@@ -184,7 +184,7 @@ HOST=0.0.0.0
 PORT=8000
 
 # Database (connects to shared PostgreSQL container)
-DATABASE_URL=postgresql+asyncpg://axigraph:axigraph@localhost:5432/axigraph
+DATABASE_URL=postgresql+asyncpg://ontokit:ontokit@localhost:5432/ontokit
 
 # Redis
 REDIS_URL=redis://localhost:6379/0
@@ -193,7 +193,7 @@ REDIS_URL=redis://localhost:6379/0
 MINIO_ENDPOINT=localhost:9000
 MINIO_ACCESS_KEY=minio
 MINIO_SECRET_KEY=minio123
-MINIO_BUCKET=axigraph
+MINIO_BUCKET=ontokit
 MINIO_SECURE=false
 
 # Zitadel
@@ -218,7 +218,7 @@ HOST=0.0.0.0
 PORT=8000
 
 # Database
-DATABASE_URL=postgresql+asyncpg://axigraph:secure-password@db.example.com:5432/axigraph
+DATABASE_URL=postgresql+asyncpg://ontokit:secure-password@db.example.com:5432/ontokit
 
 # Redis
 REDIS_URL=redis://:redis-password@redis.example.com:6379/0
@@ -227,7 +227,7 @@ REDIS_URL=redis://:redis-password@redis.example.com:6379/0
 MINIO_ENDPOINT=s3.example.com
 MINIO_ACCESS_KEY=production-access-key
 MINIO_SECRET_KEY=production-secret-key
-MINIO_BUCKET=axigraph-prod
+MINIO_BUCKET=ontokit-prod
 MINIO_SECURE=true
 
 # Zitadel

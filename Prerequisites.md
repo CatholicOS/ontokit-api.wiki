@@ -1,6 +1,6 @@
 # Prerequisites
 
-Before setting up the Axigraph API, ensure you have the following installed on your system.
+Before setting up the OntoKit API, ensure you have the following installed on your system.
 
 ## Required Software
 
@@ -89,9 +89,9 @@ Ensure the following ports are available on your system:
 
 | Port | Service |
 |------|---------|
-| 5433 | PostgreSQL (Axigraph) |
+| 5433 | PostgreSQL (OntoKit) |
 | 6379 | Redis |
-| 8000 | Axigraph API |
+| 8000 | OntoKit API |
 | 8080 | Zitadel |
 | 9000 | MinIO API |
 | 9001 | MinIO Console |

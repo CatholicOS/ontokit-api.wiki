@@ -1,10 +1,10 @@
-# Axigraph API
+# OntoKit API
 
-Welcome to the **Axigraph API** documentation. Axigraph is a collaborative OWL ontology curation platform with real-time editing and Git integration.
+Welcome to the **OntoKit API** documentation. OntoKit is a collaborative OWL ontology curation platform with real-time editing and Git integration.
 
 ## Overview
 
-The Axigraph API is a FastAPI-based backend service that provides:
+The OntoKit API is a FastAPI-based backend service that provides:
 
 - **RESTful API** for managing ontologies, classes, properties, and individuals
 - **Project management** with public/private visibility and team collaboration
@@ -38,7 +38,7 @@ The Axigraph API is a FastAPI-based backend service that provides:
 
 ## Deployment Modes
 
-Axigraph supports two deployment configurations:
+OntoKit supports two deployment configurations:
 
 | Mode | Compose File | Best For |
 |------|--------------|----------|
@@ -51,8 +51,8 @@ Everything runs in Docker containers:
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/your-org/axigraph-api.git
-cd axigraph-api
+git clone https://github.com/your-org/ontokit-api.git
+cd ontokit-api
 
 # 2. Start all services (including API)
 docker compose up -d
@@ -76,8 +76,8 @@ Infrastructure in Docker, API on host for development:
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/your-org/axigraph-api.git
-cd axigraph-api
+git clone https://github.com/your-org/ontokit-api.git
+cd ontokit-api
 
 # 2. Start infrastructure services
 docker compose -f compose.prod.yaml up -d
@@ -107,7 +107,7 @@ uvicorn app.main:app --reload
 
 | Service | URL |
 |---------|-----|
-| Axigraph API | http://localhost:8000 |
+| OntoKit API | http://localhost:8000 |
 | API Docs (Swagger) | http://localhost:8000/docs |
 | API Docs (ReDoc) | http://localhost:8000/redoc |
 | Zitadel Console | http://localhost:8080 |
@@ -118,5 +118,5 @@ uvicorn app.main:app --reload
 
 ## Related Projects
 
-- **axigraph-web** - Next.js frontend application
-- **axigraph-deploy** - Production deployment configuration
+- **ontokit-web** - Next.js frontend application
+- **ontokit-deploy** - Production deployment configuration

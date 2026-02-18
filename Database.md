@@ -1,17 +1,17 @@
 # Database
 
-Axigraph uses PostgreSQL as its primary database with SQLAlchemy 2.0 (async) as the ORM and Alembic for migrations.
+OntoKit uses PostgreSQL as its primary database with SQLAlchemy 2.0 (async) as the ORM and Alembic for migrations.
 
 ## Architecture
 
-The stack uses a **single PostgreSQL instance** shared between Zitadel and Axigraph:
+The stack uses a **single PostgreSQL instance** shared between Zitadel and OntoKit:
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │                    PostgreSQL (port 5432)                       │
 ├─────────────────────────────┬───────────────────────────────────┤
-│   Database: zitadel         │     Database: axigraph            │
-│   User: zitadel             │     User: axigraph                │
+│   Database: zitadel         │     Database: ontokit            │
+│   User: zitadel             │     User: ontokit                │
 │   Purpose: Identity data    │     Purpose: Application data     │
 └─────────────────────────────┴───────────────────────────────────┘
                                          │
@@ -42,8 +42,8 @@ engine = create_async_engine(
 
 | Mode | Connection URL |
 |------|---------------|
-| Full Docker | `postgresql+asyncpg://axigraph:axigraph@postgres:5432/axigraph` |
-| Hybrid | `postgresql+asyncpg://axigraph:axigraph@localhost:5432/axigraph` |
+| Full Docker | `postgresql+asyncpg://ontokit:ontokit@postgres:5432/ontokit` |
+| Hybrid | `postgresql+asyncpg://ontokit:ontokit@localhost:5432/ontokit` |
 
 ## Models
 
@@ -233,17 +233,17 @@ async def list_projects(db: AsyncSession = Depends(get_db)):
 
 ```bash
 # Connect to the Docker container
-docker exec -it axigraph-postgres psql -U axigraph -d axigraph
+docker exec -it ontokit-postgres psql -U ontokit -d ontokit
 
 # Or connect directly (if psql is installed locally)
-psql -h localhost -p 5432 -U axigraph -d axigraph
+psql -h localhost -p 5432 -U ontokit -d ontokit
 ```
 
 ### Connecting to Zitadel's Database
 
 ```bash
 # For debugging Zitadel issues
-docker exec -it axigraph-postgres psql -U zitadel -d zitadel
+docker exec -it ontokit-postgres psql -U zitadel -d zitadel
 ```
 
 ### Common psql Commands
@@ -265,7 +265,7 @@ SELECT * FROM projects LIMIT 10;
 \l
 
 -- Switch database
-\c axigraph
+\c ontokit
 ```
 
 ## Troubleshooting
@@ -283,7 +283,7 @@ Verify the database was initialized correctly:
 
 ```bash
 # Check if both databases exist
-docker exec axigraph-postgres psql -U postgres -c "\l"
+docker exec ontokit-postgres psql -U postgres -c "\l"
 ```
 
 ### Database Not Initialized
@@ -295,7 +295,7 @@ If the databases aren't created, the init script may not have run. Check:
 docker compose logs postgres | grep init
 
 # Manually run init (if needed)
-docker exec axigraph-postgres psql -U postgres -f /docker-entrypoint-initdb.d/init-db.sh
+docker exec ontokit-postgres psql -U postgres -f /docker-entrypoint-initdb.d/init-db.sh
 ```
 
 ### Migration Conflicts
@@ -333,14 +333,14 @@ docker compose exec api alembic upgrade head
 
 > **Warning:** This will also reset Zitadel's database. You'll need to reconfigure Zitadel applications.
 
-### Reset Only Axigraph Data
+### Reset Only OntoKit Data
 
-To reset only the Axigraph database while keeping Zitadel:
+To reset only the OntoKit database while keeping Zitadel:
 
 ```bash
 # Connect and drop/recreate the database
-docker exec axigraph-postgres psql -U postgres -c "DROP DATABASE axigraph;"
-docker exec axigraph-postgres psql -U postgres -c "CREATE DATABASE axigraph OWNER axigraph;"
+docker exec ontokit-postgres psql -U postgres -c "DROP DATABASE ontokit;"
+docker exec ontokit-postgres psql -U postgres -c "CREATE DATABASE ontokit OWNER ontokit;"
 
 # Re-run migrations
 alembic upgrade head

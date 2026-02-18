@@ -1,6 +1,6 @@
 # Installation
 
-This guide walks you through setting up the Axigraph API for local development. Choose between two deployment modes:
+This guide walks you through setting up the OntoKit API for local development. Choose between two deployment modes:
 
 - **Full Docker Mode** - Everything runs in Docker containers (simpler setup)
 - **Hybrid Mode** - Infrastructure in Docker, API on host (better for debugging)
@@ -8,8 +8,8 @@ This guide walks you through setting up the Axigraph API for local development. 
 ## 1. Clone the Repository
 
 ```bash
-git clone https://github.com/your-org/axigraph-api.git
-cd axigraph-api
+git clone https://github.com/your-org/ontokit-api.git
+cd ontokit-api
 ```
 
 ---
@@ -25,11 +25,11 @@ docker compose up -d
 ```
 
 This starts:
-- **PostgreSQL** (port 5432) - Shared database for Zitadel and Axigraph
+- **PostgreSQL** (port 5432) - Shared database for Zitadel and OntoKit
 - **Redis** (port 6379) - Caching and pub/sub
 - **MinIO** (port 9000/9001) - Object storage
 - **Zitadel** (port 8080/8081) - Identity provider
-- **Axigraph API** (port 8000) - FastAPI backend
+- **OntoKit API** (port 8000) - FastAPI backend
 
 Verify all services are running:
 
@@ -91,7 +91,7 @@ docker compose -f compose.prod.yaml up -d
 ```
 
 This starts:
-- **PostgreSQL** (port 5432) - Shared database for Zitadel and Axigraph
+- **PostgreSQL** (port 5432) - Shared database for Zitadel and OntoKit
 - **Redis** (port 6379) - Caching and pub/sub
 - **MinIO** (port 9000/9001) - Object storage
 - **Zitadel** (port 8080/8081) - Identity provider
@@ -156,7 +156,7 @@ The default `.env` works for hybrid mode (API on host, infrastructure in Docker)
 
 ```bash
 # Database - connects to shared PostgreSQL container
-DATABASE_URL=postgresql+asyncpg://axigraph:axigraph@localhost:5432/axigraph
+DATABASE_URL=postgresql+asyncpg://ontokit:ontokit@localhost:5432/ontokit
 
 # Redis
 REDIS_URL=redis://localhost:6379/0
@@ -193,11 +193,11 @@ Setup Complete!
 
 Add these to your .env files:
 
-# axigraph-api/.env
+# ontokit-api/.env
 ZITADEL_ISSUER=http://localhost:8080
 ZITADEL_CLIENT_ID=359278488491982854
 
-# axigraph-web/.env.local
+# ontokit-web/.env.local
 ZITADEL_ISSUER=http://localhost:8080
 ZITADEL_CLIENT_ID=359278488458428422
 ZITADEL_CLIENT_SECRET=trY6z1Azffw4FjOt2ZTNrAd2uvSOT0deFNKQeSr6XieHGsGGhepQpKjWgLNChjKl
@@ -278,7 +278,7 @@ The stack uses a **single PostgreSQL instance** with multiple databases:
 | Database | User | Purpose |
 |----------|------|---------|
 | `zitadel` | `zitadel` | Zitadel identity data |
-| `axigraph` | `axigraph` | Application data (projects, ontologies, etc.) |
+| `ontokit` | `ontokit` | Application data (projects, ontologies, etc.) |
 
 The `scripts/init-db.sh` script automatically creates both databases when the PostgreSQL container first starts.
 
@@ -290,7 +290,7 @@ Your development environment is now ready:
 
 | Service | URL |
 |---------|-----|
-| Axigraph API | http://localhost:8000 |
+| OntoKit API | http://localhost:8000 |
 | API Docs (Swagger) | http://localhost:8000/docs |
 | API Docs (ReDoc) | http://localhost:8000/redoc |
 | Zitadel Console | http://localhost:8080 |
@@ -317,7 +317,7 @@ Check PostgreSQL is ready:
 docker compose logs postgres
 ```
 
-Ensure the `axigraph` database exists:
+Ensure the `ontokit` database exists:
 
 ```bash
 docker compose exec postgres psql -U postgres -c "\l"

@@ -1,6 +1,6 @@
 # Development
 
-This guide covers the development workflow for the Axigraph API.
+This guide covers the development workflow for the OntoKit API.
 
 ## Running the Development Server
 
@@ -94,7 +94,7 @@ pytest -v
 ## Project Structure
 
 ```
-axigraph-api/
+ontokit-api/
 ├── app/
 │   ├── __init__.py
 │   ├── main.py              # FastAPI application entry point

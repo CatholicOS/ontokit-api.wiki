@@ -21,7 +21,7 @@ sqlalchemy.exc.OperationalError: connection refused
 2. Check the port in your `.env`:
    ```bash
    # Port 5432 for both Full Docker and Hybrid modes
-   DATABASE_URL=postgresql+asyncpg://axigraph:axigraph@localhost:5432/axigraph
+   DATABASE_URL=postgresql+asyncpg://ontokit:ontokit@localhost:5432/ontokit
    ```
 
 3. Wait for PostgreSQL to be ready:
@@ -359,21 +359,21 @@ Disable project role checking:
 
 ```bash
 # Get admin PAT
-docker cp axigraph-zitadel:/zitadel-data/admin.pat /tmp/admin.pat
+docker cp ontokit-zitadel:/zitadel-data/admin.pat /tmp/admin.pat
 PAT=$(cat /tmp/admin.pat)
 
 # Get project ID
 PROJECT_ID=$(curl -s -H "Authorization: Bearer $PAT" \
   -X POST "http://localhost:8080/management/v1/projects/_search" \
   -H "Content-Type: application/json" \
-  -d '{"queries":[{"nameQuery":{"name":"Axigraph","method":"TEXT_QUERY_METHOD_EQUALS"}}]}' \
+  -d '{"queries":[{"nameQuery":{"name":"OntoKit","method":"TEXT_QUERY_METHOD_EQUALS"}}]}' \
   | python3 -c "import sys, json; print(json.load(sys.stdin)['result'][0]['id'])")
 
 # Disable role check
 curl -X PUT "http://localhost:8080/management/v1/projects/$PROJECT_ID" \
   -H "Authorization: Bearer $PAT" \
   -H "Content-Type: application/json" \
-  -d '{"name": "Axigraph", "projectRoleAssertion": false, "projectRoleCheck": false}'
+  -d '{"name": "OntoKit", "projectRoleAssertion": false, "projectRoleCheck": false}'
 ```
 
 ### Login Page Shows Error
@@ -401,7 +401,7 @@ If you can't resolve an issue:
 
 1. Check the [FastAPI documentation](https://fastapi.tiangolo.com/)
 2. Check the [SQLAlchemy documentation](https://docs.sqlalchemy.org/)
-3. Search existing [GitHub issues](https://github.com/your-org/axigraph-api/issues)
+3. Search existing [GitHub issues](https://github.com/your-org/ontokit-api/issues)
 4. Create a new issue with:
    - Steps to reproduce
    - Expected behavior
@@ -448,8 +448,8 @@ curl http://localhost:8000/health
 curl http://localhost:8080/debug/ready
 
 # PostgreSQL
-docker exec axigraph-postgres pg_isready
+docker exec ontokit-postgres pg_isready
 
 # Redis
-docker exec axigraph-redis redis-cli ping
+docker exec ontokit-redis redis-cli ping
 ```

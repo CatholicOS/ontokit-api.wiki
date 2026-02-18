@@ -1,11 +1,11 @@
 # Project Structure
 
-This page describes the organization of the Axigraph API codebase.
+This page describes the organization of the OntoKit API codebase.
 
 ## Directory Layout
 
 ```
-axigraph-api/
+ontokit-api/
 ├── app/                      # Application source code
 │   ├── __init__.py
 │   ├── main.py               # FastAPI application entry point
@@ -72,7 +72,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(
-    title="Axigraph API",
+    title="OntoKit API",
     description="Collaborative OWL Ontology Curation Platform",
     version="0.1.0",
 )
