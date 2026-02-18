@@ -51,7 +51,7 @@ Everything runs in Docker containers:
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/your-org/ontokit-api.git
+git clone https://github.com/JohnRDOrazio/ontokit-api.git
 cd ontokit-api
 
 # 2. Start all services (including API)
@@ -60,12 +60,11 @@ docker compose up -d
 # 3. Run database migrations
 docker compose exec api alembic upgrade head
 
-# 4. Configure Zitadel authentication
-python -m venv .venv && source .venv/bin/activate
-pip install httpx
-python scripts/setup-zitadel.py
-# Copy output credentials to .env, then restart
-docker compose restart api
+# 4. Configure Zitadel authentication (creates OIDC apps, updates .env files)
+./scripts/setup-zitadel.sh --update-env
+
+# 5. Recreate API/worker containers to pick up new credentials
+docker compose up -d --force-recreate api worker
 ```
 
 The API is available at http://localhost:8000 with interactive docs at http://localhost:8000/docs.
@@ -76,7 +75,7 @@ Infrastructure in Docker, API on host for development:
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/your-org/ontokit-api.git
+git clone https://github.com/JohnRDOrazio/ontokit-api.git
 cd ontokit-api
 
 # 2. Start infrastructure services
@@ -92,15 +91,14 @@ pip install -e ".[dev]"
 # 5. Configure environment
 cp .env.example .env
 
-# 6. Configure Zitadel authentication
-python scripts/setup-zitadel.py
-# Copy output credentials to .env
+# 6. Configure Zitadel authentication (creates OIDC apps, updates .env files)
+./scripts/setup-zitadel.sh --update-env
 
 # 7. Run database migrations
 alembic upgrade head
 
 # 8. Start the development server
-uvicorn app.main:app --reload
+uvicorn ontokit.main:app --reload
 ```
 
 ## Service URLs
@@ -110,11 +108,11 @@ uvicorn app.main:app --reload
 | OntoKit API | http://localhost:8000 |
 | API Docs (Swagger) | http://localhost:8000/docs |
 | API Docs (ReDoc) | http://localhost:8000/redoc |
-| Zitadel Console | http://localhost:8080 |
-| Zitadel Login | http://localhost:8081 |
+| Zitadel Console | http://localhost:8080/ui/console |
 | MinIO Console | http://localhost:9001 |
+| Mailpit (Email Testing) | http://localhost:8025 |
 
-**Default Zitadel Admin**: `admin` / `Admin123!`
+**Default Zitadel Admin**: `admin@ontokit.localhost` / `Admin123!`
 
 ## Related Projects
 

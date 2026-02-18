@@ -32,94 +32,46 @@ curl http://localhost:8080/debug/ready
 
 ### 2. Access Zitadel Console
 
-Open http://localhost:8080 in your browser.
+Open http://localhost:8080/ui/console in your browser.
 
 **Default Admin Credentials:**
-- Username: `admin`
+- Username: `admin@ontokit.localhost`
 - Password: `Admin123!`
 
 ### 3. Automatic Setup (Recommended)
 
-Run the setup script to create the necessary applications:
+Run the setup script to create the OIDC application and configure credentials:
 
 ```bash
-# Activate virtual environment first (if using hybrid mode)
-source .venv/bin/activate
-
-# Run setup script
-python scripts/setup-zitadel.py
+./scripts/setup-zitadel.sh --update-env
 ```
 
 The script will:
-1. Create an "OntoKit" project
-2. Create a web application (for the frontend)
-3. Create a native application (for desktop clients/CLI)
-4. Create an API application (for backend services)
+1. Wait for Zitadel to be ready
+2. Create an "OntoKit" project (or reuse existing)
+3. Create an "OntoKit Web" OIDC application (or reuse existing)
+4. Update both `ontokit-api/.env` and `ontokit-web/.env.local` with credentials
+5. Prompt to recreate the API container (if running in Docker)
 
-**Example output:**
+**Script flags:**
 
-```
-============================================================
-OntoKit Zitadel Setup
-============================================================
-Waiting for Zitadel to be ready...
-Zitadel is ready!
-Getting admin token...
-  Using PAT from Zitadel container
-Creating OntoKit project...
-  Created project: 359278488424808454
-Creating web application...
-  Created web app - Client ID: 359278488458428422
-Creating native application for desktop clients...
-  Created native app - Client ID: 359278488491982854
-Creating API application...
-  Created API app - Client ID: 359278488542314502
+| Flag | Description |
+|------|-------------|
+| `--update-env` | Update `.env` files with credentials |
+| `--docker-init` | Start Docker stack if not running, then configure |
+| `--force-secrets` | Regenerate client secrets (invalidates existing sessions) |
 
-============================================================
-Setup Complete!
-============================================================
+The script is idempotent — safe to run multiple times. It preserves existing sessions by reusing secrets when the client ID matches.
 
-Add these to your .env files:
+### 4. Restart Services
 
-# ontokit-api/.env
-ZITADEL_ISSUER=http://localhost:8080
-ZITADEL_CLIENT_ID=359278488491982854
-
-# ontokit-web/.env.local
-ZITADEL_ISSUER=http://localhost:8080
-ZITADEL_CLIENT_ID=359278488458428422
-ZITADEL_CLIENT_SECRET=trY6z1Azffw4FjOt2ZTNrAd2uvSOT0deFNKQeSr6XieHGsGGhepQpKjWgLNChjKl
-```
-
-### 4. Update Environment Files
-
-Copy the credentials from the script output to your environment files:
-
-**ontokit-api/.env:**
-```bash
-ZITADEL_ISSUER=http://localhost:8080
-ZITADEL_CLIENT_ID=<native-app-client-id>
-```
-
-**ontokit-web/.env.local:**
-```bash
-ZITADEL_ISSUER=http://localhost:8080
-NEXT_PUBLIC_ZITADEL_ISSUER=http://localhost:8080
-ZITADEL_CLIENT_ID=<web-app-client-id>
-NEXT_PUBLIC_ZITADEL_CLIENT_ID=<web-app-client-id>
-ZITADEL_CLIENT_SECRET=<web-app-client-secret>
-```
-
-### 5. Restart Services
-
-After updating environment files, restart the services:
+After the script updates the `.env` files, restart the services to pick up the new credentials:
 
 ```bash
-# If using Full Docker mode
-docker compose restart api
+# Full Docker mode — recreate API and worker containers
+docker compose up -d --force-recreate api worker
 
-# If using Hybrid mode, restart your local uvicorn process
-# Also restart the Next.js frontend
+# Hybrid mode — restart your local uvicorn process and the Next.js dev server
 ```
 
 ---
@@ -142,20 +94,9 @@ If the automatic setup doesn't work, follow these steps:
 4. Configure:
    - **Redirect URIs**: `http://localhost:3000/api/auth/callback/zitadel`
    - **Post Logout URIs**: `http://localhost:3000`
-   - **Auth Method**: `POST` (client secret sent in body)
+   - **Auth Method**: `BASIC` (client secret via HTTP Basic Auth)
    - **Dev Mode**: Enabled (allows http:// redirect URIs)
 5. Note the **Client ID** and **Client Secret**
-
-### Create Native Application (for Device Flow)
-
-1. Create another application
-2. Select **Native Application**
-3. Name: `OntoKit Desktop`
-4. Configure:
-   - **Redirect URIs**: `http://localhost:8400/callback`
-   - **Grant Types**: Authorization Code, Refresh Token, Device Code
-   - **Auth Method**: None (public client)
-5. Note the **Client ID**
 
 ---
 
@@ -186,7 +127,7 @@ The API validates JWT tokens from Zitadel using the JWKS endpoint.
 Endpoints that require authentication use the `RequiredUser` dependency:
 
 ```python
-from app.core.auth import RequiredUser
+from ontokit.core.auth import RequiredUser
 
 @router.post("/projects")
 async def create_project(user: RequiredUser):
@@ -199,7 +140,7 @@ async def create_project(user: RequiredUser):
 For endpoints that work differently for authenticated vs anonymous users:
 
 ```python
-from app.core.auth import OptionalUser
+from ontokit.core.auth import OptionalUser
 
 @router.get("/projects")
 async def list_projects(user: OptionalUser):
@@ -310,13 +251,13 @@ curl -X POST http://localhost:8080/management/v1/users/human \
 
 ### "App not found" or "invalid_request"
 
-The OAuth application hasn't been created in Zitadel. Run the setup script:
+The OIDC application hasn't been created in Zitadel. Run the setup script:
 
 ```bash
-python scripts/setup-zitadel.py
+./scripts/setup-zitadel.sh --update-env
 ```
 
-Then update your `.env` files with the new credentials.
+Then recreate the API container: `docker compose up -d --force-recreate api worker`
 
 ### "Unknown error occurred" on Login
 
@@ -371,11 +312,9 @@ Clear cookies and try again. Check that redirect URIs match exactly.
 
 If you reset the database with `docker compose down -v`, you need to reconfigure Zitadel:
 
-1. Run `docker compose up -d` to start fresh
-2. Wait for Zitadel to initialize
-3. Run `python scripts/setup-zitadel.py` to create applications
-4. Update `.env` files with new credentials
-5. Restart services
+1. Start services: `docker compose up -d`
+2. Re-run the setup script: `./scripts/setup-zitadel.sh --update-env`
+3. Recreate API/worker containers: `docker compose up -d --force-recreate api worker`
 
 ## Next Steps
 

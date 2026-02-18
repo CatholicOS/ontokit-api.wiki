@@ -6,64 +6,72 @@ This page describes the organization of the OntoKit API codebase.
 
 ```
 ontokit-api/
-├── app/                      # Application source code
+├── ontokit/                     # Application source code
 │   ├── __init__.py
-│   ├── main.py               # FastAPI application entry point
-│   ├── api/                  # API routes
-│   │   └── v1/               # API version 1
-│   │       ├── __init__.py   # Router aggregation
-│   │       ├── auth.py       # Authentication endpoints
-│   │       ├── projects.py   # Project management
-│   │       ├── ontologies.py # Ontology CRUD
-│   │       ├── classes.py    # OWL class operations
-│   │       ├── properties.py # OWL property operations
-│   │       └── search.py     # Search and SPARQL
-│   ├── core/                 # Core functionality
+│   ├── main.py                  # FastAPI application entry point
+│   ├── runner.py                # CLI entry point (`ontokit` command)
+│   ├── version.py               # Version management (Weblate-style)
+│   ├── worker.py                # ARQ background job queue
+│   ├── api/                     # API routes
+│   │   └── routes/              # REST routers
+│   │       ├── auth.py          # Authentication endpoints
+│   │       ├── projects.py      # Project management
+│   │       ├── ontologies.py    # Ontology CRUD
+│   │       ├── classes.py       # OWL class operations
+│   │       ├── properties.py    # OWL property operations
+│   │       ├── pull_requests.py # Pull request workflow
+│   │       ├── lint.py          # Ontology linting
+│   │       └── search.py        # Search and SPARQL
+│   ├── core/                    # Core functionality
 │   │   ├── __init__.py
-│   │   ├── config.py         # Settings (Pydantic)
-│   │   ├── database.py       # Database connection
-│   │   └── auth.py           # JWT validation
-│   ├── models/               # SQLAlchemy models
-│   │   ├── __init__.py       # Model exports
-│   │   └── project.py        # Project, ProjectMember
-│   ├── schemas/              # Pydantic schemas
-│   │   ├── auth.py           # Auth request/response
-│   │   ├── project.py        # Project schemas
-│   │   ├── ontology.py       # Ontology schemas
-│   │   ├── owl_class.py      # OWL class schemas
-│   │   ├── owl_property.py   # OWL property schemas
-│   │   └── search.py         # Search schemas
-│   ├── services/             # Business logic
-│   │   ├── ontology.py       # Ontology operations
-│   │   ├── project_service.py # Project operations
-│   │   └── search.py         # Search service
-│   ├── collab/               # Collaboration (WebSocket)
-│   │   ├── presence.py       # User presence
-│   │   └── protocol.py       # Message protocol
-│   └── git/                  # Git integration (future)
-├── alembic/                  # Database migrations
-│   ├── env.py                # Migration environment
-│   ├── script.py.mako        # Migration template
-│   └── versions/             # Migration files
-├── tests/                    # Test suite
-│   ├── conftest.py           # Pytest fixtures
-│   └── test_*.py             # Test files
-├── scripts/                  # Utility scripts
-│   └── setup-zitadel.py      # Zitadel configuration
-├── config/                   # Configuration files
-├── docs/                     # Documentation
-├── .env                      # Environment variables (not in git)
-├── .env.example              # Example environment file
-├── alembic.ini               # Alembic configuration
-├── compose.yaml              # Docker Compose for infrastructure
-├── Dockerfile                # Container build instructions
-├── pyproject.toml            # Project configuration
+│   │   ├── config.py            # Settings (Pydantic)
+│   │   ├── database.py          # Database connection
+│   │   └── auth.py              # JWT validation
+│   ├── models/                  # SQLAlchemy models
+│   │   ├── __init__.py          # Model exports
+│   │   └── project.py           # Project, ProjectMember
+│   ├── schemas/                 # Pydantic schemas
+│   │   ├── auth.py              # Auth request/response
+│   │   ├── project.py           # Project schemas
+│   │   ├── ontology.py          # Ontology schemas
+│   │   ├── owl_class.py         # OWL class schemas
+│   │   ├── owl_property.py      # OWL property schemas
+│   │   └── search.py            # Search schemas
+│   ├── services/                # Business logic
+│   │   ├── ontology.py          # Ontology operations (RDFLib)
+│   │   ├── project_service.py   # Project operations
+│   │   ├── linter.py            # Ontology validation rules
+│   │   ├── pull_request_service.py # PR workflow with semantic diff
+│   │   ├── github_service.py    # GitHub App integration
+│   │   └── search.py            # Search service
+│   ├── git/                     # Git integration
+│   │   └── bare_repository.py   # pygit2 bare repos for concurrent access
+│   └── collab/                  # Collaboration (WebSocket)
+│       ├── presence.py          # User presence
+│       └── protocol.py          # Message protocol
+├── alembic/                     # Database migrations
+│   ├── env.py                   # Migration environment
+│   ├── script.py.mako           # Migration template
+│   └── versions/                # Migration files
+├── tests/                       # Test suite
+│   ├── conftest.py              # Pytest fixtures
+│   └── test_*.py                # Test files
+├── scripts/                     # Utility scripts
+│   └── setup-zitadel.sh         # Zitadel OIDC configuration
+├── docs/                        # Documentation
+├── .env                         # Environment variables (not in git)
+├── .env.example                 # Example environment file
+├── alembic.ini                  # Alembic configuration
+├── compose.yaml                 # Docker Compose (full stack)
+├── compose.prod.yaml            # Docker Compose (infrastructure only)
+├── Dockerfile                   # Container build instructions
+├── pyproject.toml               # Project configuration
 └── README.md
 ```
 
 ## Key Components
 
-### `app/main.py`
+### `ontokit/main.py`
 
 The FastAPI application entry point:
 
@@ -74,17 +82,16 @@ from fastapi.middleware.cors import CORSMiddleware
 app = FastAPI(
     title="OntoKit API",
     description="Collaborative OWL Ontology Curation Platform",
-    version="0.1.0",
 )
 
 # CORS middleware
 app.add_middleware(CORSMiddleware, ...)
 
-# Include API routers
-app.include_router(api_v1_router, prefix="/api/v1")
+# Include API routers (URL prefix is /api/v1/, not a directory concern)
+app.include_router(api_router, prefix="/api/v1")
 ```
 
-### `app/core/config.py`
+### `ontokit/core/config.py`
 
 Configuration management using Pydantic Settings:
 
@@ -101,7 +108,7 @@ class Settings(BaseSettings):
 settings = get_settings()  # Cached singleton
 ```
 
-### `app/core/database.py`
+### `ontokit/core/database.py`
 
 Async SQLAlchemy database setup:
 
@@ -119,7 +126,7 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
         yield session
 ```
 
-### `app/core/auth.py`
+### `ontokit/core/auth.py`
 
 JWT token validation and user extraction:
 
@@ -135,18 +142,14 @@ RequiredUser = Annotated[CurrentUser, Depends(get_current_user)]
 OptionalUser = Annotated[CurrentUser | None, Depends(get_current_user_optional)]
 ```
 
-### `app/api/v1/__init__.py`
+### `ontokit/api/routes/`
 
-Router aggregation:
+API routers are registered in `main.py` with the `/api/v1/` URL prefix:
 
 ```python
-from fastapi import APIRouter
-
-router = APIRouter()
-
-router.include_router(auth.router, prefix="/auth", tags=["Authentication"])
-router.include_router(projects.router, prefix="/projects", tags=["Projects"])
-router.include_router(ontologies.router, prefix="/ontologies", tags=["Ontologies"])
+# In main.py
+app.include_router(projects.router, prefix="/api/v1/projects", tags=["Projects"])
+app.include_router(ontologies.router, prefix="/api/v1/ontologies", tags=["Ontologies"])
 # ... more routers
 ```
 
@@ -176,7 +179,7 @@ router.include_router(ontologies.router, prefix="/ontologies", tags=["Ontologies
 ### Example Flow
 
 ```python
-# Router (app/api/v1/projects.py)
+# Router (ontokit/api/routes/projects.py)
 @router.post("", response_model=ProjectResponse)
 async def create_project(
     project: ProjectCreate,              # Validated by Pydantic
@@ -185,7 +188,7 @@ async def create_project(
 ) -> ProjectResponse:
     return await service.create(project, user)
 
-# Service (app/services/project_service.py)
+# Service (ontokit/services/project_service.py)
 async def create(self, project: ProjectCreate, owner: CurrentUser):
     db_project = Project(
         name=project.name,
@@ -244,13 +247,13 @@ For each entity, we typically have:
 ### 1. Add a Model
 
 ```python
-# app/models/comment.py
+# ontokit/models/comment.py
 class Comment(Base):
     __tablename__ = "comments"
     ...
 
-# app/models/__init__.py
-from .comment import Comment
+# ontokit/models/__init__.py
+from ontokit.models.comment import Comment
 ```
 
 ### 2. Create Migration
@@ -263,7 +266,7 @@ alembic upgrade head
 ### 3. Add Schemas
 
 ```python
-# app/schemas/comment.py
+# ontokit/schemas/comment.py
 class CommentCreate(BaseModel): ...
 class CommentResponse(BaseModel): ...
 ```
@@ -271,7 +274,7 @@ class CommentResponse(BaseModel): ...
 ### 4. Add Service
 
 ```python
-# app/services/comment_service.py
+# ontokit/services/comment_service.py
 class CommentService:
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -282,7 +285,7 @@ class CommentService:
 ### 5. Add Router
 
 ```python
-# app/api/v1/comments.py
+# ontokit/api/routes/comments.py
 router = APIRouter()
 
 @router.post("", response_model=CommentResponse)
@@ -292,8 +295,8 @@ async def create_comment(...): ...
 ### 6. Register Router
 
 ```python
-# app/api/v1/__init__.py
-router.include_router(comments.router, prefix="/comments", tags=["Comments"])
+# ontokit/main.py
+app.include_router(comments.router, prefix="/api/v1/comments", tags=["Comments"])
 ```
 
 ## Next Steps

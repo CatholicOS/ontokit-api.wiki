@@ -96,7 +96,7 @@ postgresql+asyncpg://username:password@host:port/database
 
 > **Note:** When running in Full Docker mode, `ZITADEL_INTERNAL_URL` is set to `http://zitadel:8080` to allow the API container to reach Zitadel via Docker networking. The `ZITADEL_ISSUER` remains `http://localhost:8080` to match the issuer claim in JWT tokens.
 
-> **Tip:** Run `python scripts/setup-zitadel.py` to automatically create OAuth applications and get client credentials. See [[Authentication]] for details.
+> **Tip:** Run `./scripts/setup-zitadel.sh --update-env` to automatically create OIDC applications and update `.env` files with credentials. See [[Authentication]] for details.
 
 ### CORS (Cross-Origin Resource Sharing)
 

@@ -26,7 +26,7 @@ The databases are created automatically by `scripts/init-db.sh` when the Postgre
 
 ## Connection Setup
 
-The database connection is configured in `app/core/database.py`:
+The database connection is configured in `ontokit/core/database.py`:
 
 ```python
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
@@ -47,12 +47,12 @@ engine = create_async_engine(
 
 ## Models
 
-Models are defined in `app/models/` using SQLAlchemy 2.0's declarative style:
+Models are defined in `ontokit/models/` using SQLAlchemy 2.0's declarative style:
 
 ```python
-# app/models/project.py
+# ontokit/models/project.py
 from sqlalchemy.orm import Mapped, mapped_column
-from app.core.database import Base
+from ontokit.core.database import Base
 
 class Project(Base):
     __tablename__ = "projects"
@@ -197,7 +197,7 @@ alembic upgrade head
 
 ```python
 from sqlalchemy import select
-from app.core.database import async_session_maker
+from ontokit.core.database import async_session_maker
 
 async with async_session_maker() as session:
     # Query
@@ -219,7 +219,7 @@ Use dependency injection:
 ```python
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.core.database import get_db
+from ontokit.core.database import get_db
 
 @router.get("/projects")
 async def list_projects(db: AsyncSession = Depends(get_db)):

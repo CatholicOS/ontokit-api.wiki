@@ -8,7 +8,7 @@ This guide walks you through setting up the OntoKit API for local development. C
 ## 1. Clone the Repository
 
 ```bash
-git clone https://github.com/your-org/ontokit-api.git
+git clone https://github.com/JohnRDOrazio/ontokit-api.git
 cd ontokit-api
 ```
 
@@ -47,22 +47,22 @@ docker compose exec api alembic upgrade head
 
 ### Set Up Zitadel Authentication
 
-Run the setup script to create OAuth applications in Zitadel:
+Run the setup script to create OIDC applications and configure credentials:
 
 ```bash
-# Activate virtual environment first
-python -m venv .venv
-source .venv/bin/activate
-pip install httpx
-
-# Run setup script
-python scripts/setup-zitadel.py
+./scripts/setup-zitadel.sh --update-env
 ```
 
-Copy the output credentials to your `.env` file and restart the API:
+This script automatically:
+1. Waits for Zitadel to be ready
+2. Creates the "OntoKit" project and OIDC application
+3. Updates both `ontokit-api/.env` and `ontokit-web/.env.local` with credentials
+4. Prompts to recreate the API container
+
+After the script completes, recreate the API and worker containers to pick up the new credentials:
 
 ```bash
-docker compose restart api
+docker compose up -d --force-recreate api worker
 ```
 
 See [[Authentication]] for detailed instructions and troubleshooting.
@@ -174,42 +174,19 @@ See [[Configuration]] for all available options.
 
 ### 6. Set Up Zitadel (Authentication)
 
-Zitadel needs to be configured with OAuth applications for the API and web frontend.
-
-#### Option A: Automatic Setup (Recommended)
+Zitadel needs to be configured with OIDC applications for the API and web frontend.
 
 Run the setup script:
 
 ```bash
-python scripts/setup-zitadel.py
+./scripts/setup-zitadel.sh --update-env
 ```
 
-The script will output credentials like:
-
-```
-============================================================
-Setup Complete!
-============================================================
-
-Add these to your .env files:
-
-# ontokit-api/.env
-ZITADEL_ISSUER=http://localhost:8080
-ZITADEL_CLIENT_ID=359278488491982854
-
-# ontokit-web/.env.local
-ZITADEL_ISSUER=http://localhost:8080
-ZITADEL_CLIENT_ID=359278488458428422
-ZITADEL_CLIENT_SECRET=trY6z1Azffw4FjOt2ZTNrAd2uvSOT0deFNKQeSr6XieHGsGGhepQpKjWgLNChjKl
-```
-
-Copy these credentials to your respective `.env` files.
+This automatically creates the OIDC applications in Zitadel and updates both `ontokit-api/.env` and `ontokit-web/.env.local` with the credentials.
 
 > **Note:** If you reset the database with `docker compose down -v`, you'll need to run this script again to recreate the applications. See [[Authentication#Troubleshooting]] for common issues.
 
-#### Option B: Manual Setup
-
-See [[Authentication#Manual-Setup]] for detailed manual setup instructions.
+For manual setup instructions, see [[Authentication#Manual-Setup]].
 
 ### 7. Run Database Migrations
 
@@ -228,13 +205,13 @@ INFO  [alembic.runtime.migration] Running upgrade  -> abc123, Add projects and p
 ### 8. Start the Development Server
 
 ```bash
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn ontokit.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 Or simply:
 
 ```bash
-uvicorn app.main:app --reload
+uvicorn ontokit.main:app --reload
 ```
 
 The API is now running at http://localhost:8000
@@ -293,11 +270,11 @@ Your development environment is now ready:
 | OntoKit API | http://localhost:8000 |
 | API Docs (Swagger) | http://localhost:8000/docs |
 | API Docs (ReDoc) | http://localhost:8000/redoc |
-| Zitadel Console | http://localhost:8080 |
-| Zitadel Login | http://localhost:8081 |
+| Zitadel Console | http://localhost:8080/ui/console |
 | MinIO Console | http://localhost:9001 |
+| Mailpit (Email Testing) | http://localhost:8025 |
 
-**Default Zitadel Admin**: `admin` / `Admin123!`
+**Default Zitadel Admin**: `admin@ontokit.localhost` / `Admin123!`
 
 ## Troubleshooting
 
@@ -335,10 +312,8 @@ See [[Authentication#Troubleshooting]] for common authentication problems includ
 If you ran `docker compose down -v`, you need to:
 
 1. Start services: `docker compose up -d`
-2. Wait for Zitadel to initialize (check `curl http://localhost:8080/debug/ready`)
-3. Re-run the setup script: `python scripts/setup-zitadel.py`
-4. Update `.env` files with new credentials
-5. Restart services: `docker compose restart`
+2. Re-run the setup script: `./scripts/setup-zitadel.sh --update-env`
+3. Recreate API/worker containers: `docker compose up -d --force-recreate api worker`
 
 ## Next Steps
 

@@ -66,7 +66,7 @@ OSError: [Errno 98] Address already in use
 
 3. Or use a different port:
    ```bash
-   uvicorn app.main:app --port 8001
+   uvicorn ontokit.main:app --port 8001
    ```
 
 ## Authentication Issues
@@ -205,7 +205,7 @@ Internal Server Error
 3. Test the specific operation in Python:
    ```python
    import asyncio
-   from app.services.project_service import ProjectService
+   from ontokit.services.project_service import ProjectService
    # ... debug interactively
    ```
 
@@ -241,10 +241,10 @@ Check your request body matches the expected schema. See [[API Reference]] for r
    ```bash
    # Kill and restart uvicorn
    pkill -f uvicorn
-   uvicorn app.main:app --reload
+   uvicorn ontokit.main:app --reload
    ```
 
-2. Check the router is registered in `app/api/v1/__init__.py`
+2. Check the router is registered in `ontokit/api/routes/`
 
 3. Verify the endpoint path is correct
 
@@ -342,10 +342,10 @@ docker volume prune
 The OAuth applications haven't been created in Zitadel. Run the setup script:
 
 ```bash
-python scripts/setup-zitadel.py
+./scripts/setup-zitadel.sh --update-env
 ```
 
-Then update your `.env` files with the new credentials and restart services.
+Then recreate the API container: `docker compose up -d --force-recreate api worker`
 
 ### "Unknown error occurred" on Login
 
@@ -416,7 +416,7 @@ If you can't resolve an issue:
 ```bash
 docker compose restart
 pkill -f uvicorn
-uvicorn app.main:app --reload
+uvicorn ontokit.main:app --reload
 ```
 
 ### Reset Database
@@ -424,12 +424,12 @@ uvicorn app.main:app --reload
 ```bash
 docker compose down -v
 docker compose up -d
-# Wait for Zitadel to initialize
-curl http://localhost:8080/debug/ready
-# Reconfigure Zitadel applications
-python scripts/setup-zitadel.py
-# Update .env files with new credentials, then:
-alembic upgrade head
+# Reconfigure Zitadel applications and update .env files
+./scripts/setup-zitadel.sh --update-env
+# Recreate API/worker containers for new credentials
+docker compose up -d --force-recreate api worker
+# Run migrations
+docker compose exec api alembic upgrade head
 ```
 
 ### View All Logs

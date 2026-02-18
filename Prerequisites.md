@@ -89,9 +89,10 @@ Ensure the following ports are available on your system:
 
 | Port | Service |
 |------|---------|
-| 5433 | PostgreSQL (OntoKit) |
+| 5432 | PostgreSQL |
 | 6379 | Redis |
 | 8000 | OntoKit API |
+| 8025 | Mailpit (email testing) |
 | 8080 | Zitadel |
 | 9000 | MinIO API |
 | 9001 | MinIO Console |
