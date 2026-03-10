@@ -93,6 +93,7 @@ postgresql+asyncpg://username:password@host:port/database
 | `ZITADEL_INTERNAL_URL` | (same as issuer) | Internal URL for reaching Zitadel (Docker network) |
 | `ZITADEL_CLIENT_ID` | (empty) | OAuth2 client ID |
 | `ZITADEL_CLIENT_SECRET` | (empty) | OAuth2 client secret (for confidential clients) |
+| `ZITADEL_SERVICE_TOKEN` | (empty) | Personal Access Token (PAT) for a Zitadel service account. Used for server-side user lookups (e.g., member search). |
 
 > **Note:** When running in Full Docker mode, `ZITADEL_INTERNAL_URL` is set to `http://zitadel:8080` to allow the API container to reach Zitadel via Docker networking. The `ZITADEL_ISSUER` remains `http://localhost:8080` to match the issuer claim in JWT tokens.
 
@@ -109,12 +110,33 @@ Example:
 CORS_ORIGINS=["http://localhost:3000","http://localhost:5173","https://app.ontokit.dev"]
 ```
 
+### Git Repository Storage
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `GIT_REPOS_BASE_PATH` | `/data/repos` | Base path where bare git repositories are stored (one per project) |
+
 ### GitHub Integration (Optional)
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `GITHUB_APP_ID` | (empty) | GitHub App ID |
 | `GITHUB_APP_PRIVATE_KEY` | (empty) | GitHub App private key (PEM format) |
+| `GITHUB_TOKEN_ENCRYPTION_KEY` | (empty) | Fernet key for encrypting stored GitHub PATs. Generate with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
+| `API_BASE_URL` | `http://localhost:8000` | External URL of the API, used for GitHub webhook callback URLs |
+
+### Frontend Integration
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `FRONTEND_URL` | (empty) | URL of the Next.js frontend (e.g., `http://localhost:3000`). Used for sitemap revalidation notifications. |
+| `REVALIDATION_SECRET` | (empty) | Shared secret for sitemap revalidation requests. Must match `REVALIDATION_SECRET` in the frontend `.env`. |
+
+### Superadmin
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `SUPERADMIN_USER_IDS` | (empty) | Comma-separated list of Zitadel user IDs with full system access. Superadmins bypass project role checks for management operations. |
 
 ---
 
@@ -201,8 +223,18 @@ ZITADEL_ISSUER=http://localhost:8080
 ZITADEL_CLIENT_ID=your-client-id
 ZITADEL_CLIENT_SECRET=your-client-secret
 
+# Git Repos
+GIT_REPOS_BASE_PATH=/data/repos
+
 # CORS
 CORS_ORIGINS=["http://localhost:3000","http://localhost:3001"]
+
+# Frontend integration (optional)
+FRONTEND_URL=http://localhost:3000
+REVALIDATION_SECRET=
+
+# Superadmin (optional)
+SUPERADMIN_USER_IDS=
 ```
 
 ### Production (.env.production)
@@ -235,8 +267,24 @@ ZITADEL_ISSUER=https://auth.example.com
 ZITADEL_CLIENT_ID=production-client-id
 ZITADEL_CLIENT_SECRET=production-client-secret
 
+# Git Repos
+GIT_REPOS_BASE_PATH=/data/repos
+
+# GitHub Integration (optional)
+GITHUB_APP_ID=
+GITHUB_APP_PRIVATE_KEY=
+GITHUB_TOKEN_ENCRYPTION_KEY=your-fernet-key
+API_BASE_URL=https://api.example.com
+
 # CORS
 CORS_ORIGINS=["https://app.example.com"]
+
+# Frontend integration
+FRONTEND_URL=https://app.example.com
+REVALIDATION_SECRET=shared-revalidation-secret
+
+# Superadmin
+SUPERADMIN_USER_IDS=user-id-1,user-id-2
 ```
 
 ### Production Infrastructure (.env for compose.prod.yaml)

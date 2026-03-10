@@ -72,6 +72,27 @@ class Project(Base):
 |-------|-------|-------------|
 | `Project` | `projects` | Project container for ontologies |
 | `ProjectMember` | `project_members` | Project membership and roles |
+| `GitHubIntegration` | `github_integrations` | GitHub App installation per project |
+| `BranchMetadata` | `branch_metadata` | Git branch metadata and default branch tracking |
+| `EntityChangeEvent` | `entity_change_events` | Entity-level change tracking for analytics |
+| `EmbeddingJob` | `embedding_jobs` | Background embedding generation job status |
+| `EntityEmbedding` | `entity_embeddings` | Vector embeddings for semantic search (pgvector) |
+| `ProjectEmbeddingConfig` | `project_embedding_configs` | Per-project embedding provider configuration |
+| `JoinRequest` | `join_requests` | Requests from users to join public projects |
+| `LintRun` | `lint_runs` | Ontology linting run results |
+| `LintIssue` | `lint_issues` | Individual issues found during lint runs |
+| `Notification` | `notifications` | User notification system |
+| `PullRequest` | `pull_requests` | Git-based pull request workflow |
+| `PullRequestComment` | `pull_request_comments` | Comments on pull requests |
+| `PullRequestReview` | `pull_request_reviews` | PR review decisions |
+| `SuggestionSession` | `suggestion_sessions` | Suggestion editing sessions with dedicated branches |
+| `UpstreamSyncConfig` | `upstream_sync_configs` | Configuration for syncing with upstream GitHub repos |
+| `SyncEvent` | `sync_events` | History of upstream sync operations |
+| `UserGitHubToken` | `user_github_tokens` | Encrypted GitHub PATs per user |
+
+### PostgreSQL Extensions
+
+OntoKit optionally uses the [pgvector](https://github.com/pgvector/pgvector) extension for vector similarity search (semantic search and duplicate detection). If pgvector is not installed, embedding-related features gracefully degrade.
 
 ## Alembic Migrations
 

@@ -115,36 +115,24 @@ curl http://localhost:8080/debug/ready
 
 You should see a `200 OK` response.
 
-### 3. Create Python Virtual Environment
+### 3. Install Dependencies
+
+OntoKit uses [uv](https://docs.astral.sh/uv/) for dependency management. See [[Prerequisites]] for installation instructions.
 
 ```bash
-# Create virtual environment
-python -m venv .venv
-
-# Activate it
-# On Linux/macOS:
-source .venv/bin/activate
-
-# On Windows:
-.venv\Scripts\activate
+# Install dependencies and set up pre-commit hooks
+make setup
 ```
 
-You should see `(.venv)` in your terminal prompt.
+This runs `uv sync --extra dev` (creating a `.venv` automatically) and installs pre-commit hooks for ruff and mypy.
 
-### 4. Install Dependencies
+Alternatively, install manually:
 
 ```bash
-# Install the package with development dependencies
-pip install -e ".[dev]"
+uv sync --extra dev
 ```
 
-This installs:
-- FastAPI, Uvicorn, Pydantic
-- SQLAlchemy, asyncpg, Alembic
-- RDFLib, OWLReady2
-- Development tools (pytest, ruff, mypy)
-
-### 5. Configure Environment
+### 4. Configure Environment
 
 Copy the example environment file:
 
@@ -172,7 +160,7 @@ ZITADEL_CLIENT_SECRET=
 
 See [[Configuration]] for all available options.
 
-### 6. Set Up Zitadel (Authentication)
+### 5. Set Up Zitadel (Authentication)
 
 Zitadel needs to be configured with OIDC applications for the API and web frontend.
 
@@ -188,7 +176,7 @@ This automatically creates the OIDC applications in Zitadel and updates both `on
 
 For manual setup instructions, see [[Authentication#Manual-Setup]].
 
-### 7. Run Database Migrations
+### 6. Run Database Migrations
 
 Create the database tables:
 
@@ -202,7 +190,7 @@ You should see output like:
 INFO  [alembic.runtime.migration] Running upgrade  -> abc123, Add projects and project_members tables
 ```
 
-### 8. Start the Development Server
+### 7. Start the Development Server
 
 ```bash
 uvicorn ontokit.main:app --reload --host 0.0.0.0 --port 8000

@@ -10,11 +10,12 @@
 - [[Development]]
 - [[Database]]
 - [[Project Structure]]
+- [[Versioning and Releases]]
 
-## Features
+## API & Features
 
-- [[Authentication]]
 - [[API Reference]]
+- [[Authentication]]
 
 ## Help
 
