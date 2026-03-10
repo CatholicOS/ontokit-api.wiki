@@ -199,9 +199,18 @@ curl -X POST http://localhost:8000/api/v1/auth/device/token \
 | Role | Permissions |
 |------|-------------|
 | `owner` | Full control, can delete project, transfer ownership |
-| `admin` | Manage members, update settings, cannot delete |
-| `editor` | Edit ontology content |
+| `admin` | Manage members, update settings, run lint, cannot delete |
+| `editor` | Edit ontology source, create branches, create PRs |
+| `suggester` | Make suggestions via isolated sessions that require review |
 | `viewer` | Read-only access |
+
+### Superadmin
+
+Users listed in the `SUPERADMIN_USER_IDS` environment variable have the `is_superadmin` flag set on their `CurrentUser` object. Superadmins bypass project role checks for management operations.
+
+### Service Account Token
+
+The `ZITADEL_SERVICE_TOKEN` environment variable holds a Personal Access Token (PAT) for a Zitadel service account. This is used for server-side user lookups (e.g., the user search endpoint for member autocomplete).
 
 ### Authorization Logic
 
@@ -211,6 +220,9 @@ curl -X POST http://localhost:8000/api/v1/auth/device/token \
 - **Update project**: Owner or admin
 - **Delete project**: Owner only
 - **Manage members**: Owner or admin
+- **Edit ontology**: Owner, admin, or editor
+- **Make suggestions**: Owner, admin, editor, or suggester (suggestions require review)
+- **Run lint/quality checks**: Owner or admin
 
 ## Creating Test Users
 

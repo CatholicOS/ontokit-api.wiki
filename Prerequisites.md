@@ -34,6 +34,24 @@ docker compose version
 - **macOS/Windows**: Install [Docker Desktop](https://www.docker.com/products/docker-desktop/)
 - **Linux**: Follow the [official Docker installation guide](https://docs.docker.com/engine/install/)
 
+### uv (Python Package Manager)
+
+OntoKit uses [uv](https://docs.astral.sh/uv/) for dependency management.
+
+```bash
+# Check uv version
+uv --version
+```
+
+**Installation:**
+```bash
+# macOS/Linux
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# Windows
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
 ### Git
 
 ```bash

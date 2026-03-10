@@ -8,9 +8,17 @@ The OntoKit API is a FastAPI-based backend service that provides:
 
 - **RESTful API** for managing ontologies, classes, properties, and individuals
 - **Project management** with public/private visibility and team collaboration
-- **Authentication** via Zitadel (OpenID Connect)
+- **Authentication** via Zitadel (OpenID Connect) with role-based access control
 - **Real-time collaboration** support via WebSockets
+- **Suggestion workflow** for review-based ontology editing (suggester role)
+- **Semantic search** with configurable embedding providers (local, OpenAI, Voyage)
+- **Quality analysis** — consistency checks, duplicate detection, cross-references
+- **Analytics** — project activity, contributor stats, entity history
+- **Normalization** — automated ontology formatting and structural improvements
+- **Upstream sync** — synchronize with GitHub repositories
+- **Notifications** system for project activity
 - **Object storage** integration with MinIO for ontology files
+- **Background jobs** via ARQ + Redis for long-running operations
 
 ## Quick Links
 
@@ -22,6 +30,7 @@ The OntoKit API is a FastAPI-based backend service that provides:
 - [[Authentication]] - Zitadel OIDC setup
 - [[API Reference]] - API endpoints documentation
 - [[Project Structure]] - Codebase organization
+- [[Versioning and Releases]] - Version management and release workflow
 - [[Troubleshooting]] - Common issues and solutions
 
 ## Tech Stack
@@ -31,10 +40,13 @@ The OntoKit API is a FastAPI-based backend service that provides:
 | Framework | FastAPI (Python 3.11+) |
 | Database | PostgreSQL 17 + SQLAlchemy 2.0 (async) |
 | Migrations | Alembic |
-| Cache | Redis |
+| Cache / Queue | Redis + ARQ (background jobs) |
 | Object Storage | MinIO (S3-compatible) |
 | Authentication | Zitadel (OIDC) |
 | Ontology Processing | RDFLib, OWLReady2 |
+| Semantic Search | pgvector + sentence-transformers / OpenAI / Voyage |
+| Rate Limiting | slowapi |
+| Package Manager | uv |
 
 ## Deployment Modes
 
@@ -85,8 +97,8 @@ docker compose -f compose.prod.yaml up -d
 python -m venv .venv
 source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 
-# 4. Install dependencies
-pip install -e ".[dev]"
+# 4. Install dependencies (requires uv: https://docs.astral.sh/uv/)
+make setup
 
 # 5. Configure environment
 cp .env.example .env

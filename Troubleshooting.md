@@ -395,6 +395,89 @@ curl -X PUT "http://localhost:8080/management/v1/projects/$PROJECT_ID" \
 
 Ensure you're logged in as admin and have the correct organization selected.
 
+## Background Job Issues
+
+### Embedding Generation Stuck or Failed
+
+**Symptom:** Embedding generation shows "pending" indefinitely or job status shows failure.
+
+**Solutions:**
+
+1. Check the ARQ worker is running:
+   ```bash
+   # In Full Docker mode
+   docker compose logs worker
+
+   # In Hybrid mode, start the worker manually:
+   uv run arq ontokit.worker.WorkerSettings
+   ```
+
+2. Check Redis is available:
+   ```bash
+   docker exec ontokit-redis redis-cli ping
+   ```
+
+3. For OpenAI/Voyage providers, verify the API key is set in the embedding config via the API endpoint.
+
+### Normalization Job Fails
+
+**Symptom:** Normalization job returns error status.
+
+**Solutions:**
+
+1. Check worker logs for the specific error:
+   ```bash
+   docker compose logs worker | grep normalization
+   ```
+
+2. Ensure the ontology file is valid Turtle/RDF by checking the lint endpoint first.
+
+### ARQ Worker Not Processing Jobs
+
+**Symptom:** Jobs stay in "pending" state.
+
+**Solutions:**
+
+1. Verify the worker container is running:
+   ```bash
+   docker compose ps worker
+   ```
+
+2. Check Redis connection:
+   ```bash
+   docker compose logs worker | grep redis
+   ```
+
+3. Restart the worker:
+   ```bash
+   docker compose restart worker
+   ```
+
+## Embedding / Semantic Search Issues
+
+### "pgvector extension not available"
+
+**Symptom:** Semantic search or duplicate detection returns errors about pgvector.
+
+**Solution:**
+
+The pgvector extension must be installed in your PostgreSQL instance. The Docker Compose setup includes it by default. If using an external PostgreSQL:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+```
+
+### Embedding Provider Errors
+
+**Symptom:** Embedding generation fails with API errors.
+
+**Solutions:**
+
+1. For OpenAI: Verify your API key is valid and has sufficient credits
+2. For Voyage: Verify your API key and model name
+3. For local (sentence-transformers): Ensure sufficient memory for model loading (~500MB)
+4. Check the embedding config: `GET /api/v1/projects/{id}/embeddings/config`
+
 ## Getting Help
 
 If you can't resolve an issue:

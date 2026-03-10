@@ -13,37 +13,79 @@ ontokit-api/
 │   ├── version.py               # Version management (Weblate-style)
 │   ├── worker.py                # ARQ background job queue
 │   ├── api/                     # API routes
+│   │   ├── utils/               # Shared API utilities (Redis pool)
 │   │   └── routes/              # REST routers
+│   │       ├── analytics.py     # Project activity and contributor stats
 │   │       ├── auth.py          # Authentication endpoints
-│   │       ├── projects.py      # Project management
-│   │       ├── ontologies.py    # Ontology CRUD
 │   │       ├── classes.py       # OWL class operations
+│   │       ├── embeddings.py    # Embedding config and generation
+│   │       ├── join_requests.py # Project join request workflow
+│   │       ├── lint.py          # Ontology linting
+│   │       ├── normalization.py # Ontology normalization
+│   │       ├── notifications.py # User notifications
+│   │       ├── ontologies.py    # Ontology CRUD
+│   │       ├── projects.py      # Project management
 │   │       ├── properties.py    # OWL property operations
 │   │       ├── pull_requests.py # Pull request workflow
-│   │       ├── lint.py          # Ontology linting
-│   │       └── search.py        # Search and SPARQL
+│   │       ├── quality.py       # Consistency checks, duplicates, cross-refs
+│   │       ├── search.py        # Full-text search and SPARQL
+│   │       ├── semantic_search.py # Vector similarity search
+│   │       ├── suggestions.py   # Suggestion session workflow
+│   │       ├── upstream_sync.py # GitHub upstream synchronization
+│   │       └── user_settings.py # User settings and GitHub token management
 │   ├── core/                    # Core functionality
 │   │   ├── __init__.py
+│   │   ├── auth.py              # JWT validation, JWKS caching
+│   │   ├── beacon_token.py      # Beacon token minting/verification
 │   │   ├── config.py            # Settings (Pydantic)
 │   │   ├── database.py          # Database connection
-│   │   └── auth.py              # JWT validation
+│   │   ├── encryption.py        # Fernet encryption for stored tokens
+│   │   ├── exceptions.py        # Custom exception classes
+│   │   └── middleware.py        # Request/response middleware
 │   ├── models/                  # SQLAlchemy models
 │   │   ├── __init__.py          # Model exports
-│   │   └── project.py           # Project, ProjectMember
-│   ├── schemas/                 # Pydantic schemas
-│   │   ├── auth.py              # Auth request/response
-│   │   ├── project.py           # Project schemas
-│   │   ├── ontology.py          # Ontology schemas
-│   │   ├── owl_class.py         # OWL class schemas
-│   │   ├── owl_property.py      # OWL property schemas
-│   │   └── search.py            # Search schemas
+│   │   ├── branch_metadata.py   # Git branch metadata
+│   │   ├── change_event.py      # Entity change tracking
+│   │   ├── embedding.py         # Embeddings, jobs, config
+│   │   ├── join_request.py      # Project join requests
+│   │   ├── lint.py              # Lint runs and issues
+│   │   ├── normalization.py     # Normalization runs
+│   │   ├── notification.py      # User notifications
+│   │   ├── project.py           # Project, ProjectMember, GitHubIntegration
+│   │   ├── pull_request.py      # PRs, comments, reviews
+│   │   ├── suggestion_session.py # Suggestion sessions
+│   │   ├── upstream_sync.py     # Sync config and events
+│   │   └── user_github_token.py # Encrypted GitHub PATs
+│   ├── schemas/                 # Pydantic v2 request/response schemas
 │   ├── services/                # Business logic
-│   │   ├── ontology.py          # Ontology operations (RDFLib)
-│   │   ├── project_service.py   # Project operations
-│   │   ├── linter.py            # Ontology validation rules
-│   │   ├── pull_request_service.py # PR workflow with semantic diff
-│   │   ├── github_service.py    # GitHub App integration
-│   │   └── search.py            # Search service
+│   │   ├── change_event_service.py    # Change tracking and analytics
+│   │   ├── consistency_service.py     # Ontology consistency checks
+│   │   ├── cross_reference_service.py # Cross-reference analysis
+│   │   ├── duplicate_detection_service.py # Duplicate entity detection
+│   │   ├── embedding_service.py       # Embedding generation and search
+│   │   ├── embedding_text_builder.py  # Text extraction for embeddings
+│   │   ├── embedding_providers/       # Pluggable embedding backends
+│   │   │   ├── base.py               # Provider interface
+│   │   │   ├── local_provider.py      # sentence-transformers (local)
+│   │   │   ├── openai_provider.py     # OpenAI embeddings API
+│   │   │   └── voyage_provider.py     # Voyage AI embeddings API
+│   │   ├── github_service.py          # GitHub App integration
+│   │   ├── github_sync.py            # GitHub repository sync
+│   │   ├── join_request_service.py    # Join request workflow
+│   │   ├── linter.py                  # Ontology validation (20+ rules)
+│   │   ├── normalization_service.py   # Ontology normalization
+│   │   ├── notification_service.py    # Notification management
+│   │   ├── ontology.py                # RDF/OWL graph operations
+│   │   ├── ontology_extractor.py      # Ontology structure extraction
+│   │   ├── project_service.py         # Project CRUD and members
+│   │   ├── pull_request_service.py    # PR workflow with semantic diff
+│   │   ├── rdf_utils.py               # Shared RDF utilities
+│   │   ├── search.py                  # Full-text search service
+│   │   ├── sitemap_notifier.py        # Frontend sitemap revalidation
+│   │   ├── storage.py                 # MinIO object storage
+│   │   ├── suggestion_service.py      # Suggestion session management
+│   │   ├── upstream_sync_service.py   # External repo synchronization
+│   │   └── user_service.py            # Zitadel user lookups
 │   ├── git/                     # Git integration
 │   │   └── bare_repository.py   # pygit2 bare repos for concurrent access
 │   └── collab/                  # Collaboration (WebSocket)
@@ -61,11 +103,13 @@ ontokit-api/
 ├── docs/                        # Documentation
 ├── .env                         # Environment variables (not in git)
 ├── .env.example                 # Example environment file
+├── .pre-commit-config.yaml      # Pre-commit hooks (ruff, mypy)
 ├── alembic.ini                  # Alembic configuration
 ├── compose.yaml                 # Docker Compose (full stack)
 ├── compose.prod.yaml            # Docker Compose (infrastructure only)
 ├── Dockerfile                   # Container build instructions
-├── pyproject.toml               # Project configuration
+├── Makefile                     # Dev tasks: setup, lint, format, typecheck, test
+├── pyproject.toml               # Project configuration (uv/PEP 735)
 └── README.md
 ```
 

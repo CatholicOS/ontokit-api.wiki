@@ -29,34 +29,54 @@ uvicorn ontokit.main:app --reload --host 0.0.0.0 --port 8000
 DEBUG=true uvicorn ontokit.main:app --reload
 ```
 
+## First-Time Setup
+
+OntoKit uses [uv](https://docs.astral.sh/uv/) as its package manager and includes a `Makefile` for common tasks.
+
+```bash
+# Install dependencies and set up pre-commit hooks
+make setup
+```
+
+This runs `uv sync --extra dev` and installs pre-commit hooks (ruff + mypy) that run automatically on each commit.
+
 ## Code Quality Tools
 
-### Linting with Ruff
+### Using the Makefile
+
+The recommended way to run code quality tools:
 
 ```bash
-# Check for issues
-ruff check ontokit/
+make lint        # Run ruff with auto-fix on ontokit/ and tests/
+make format      # Format code with ruff
+make typecheck   # Run mypy in strict mode
+make test        # Run pytest with coverage
+```
 
-# Auto-fix issues
-ruff check --fix .
+### Manual Commands
+
+```bash
+# Linting
+uv run ruff check ontokit/ tests/ --fix
 
 # Format code
-ruff format ontokit/
+uv run ruff format ontokit/ tests/
+
+# Type checking
+uv run mypy ontokit/
 ```
 
-### Type Checking with mypy
+### Pre-commit Hooks
+
+Pre-commit hooks are configured in `.pre-commit-config.yaml` and run automatically on `git commit`:
+- **ruff** — linting with auto-fix
+- **ruff-format** — code formatting
+- **mypy** — strict type checking (Python 3.11 target)
+
+To manually run all hooks on all files:
 
 ```bash
-mypy ontokit/
-```
-
-### Running All Checks
-
-```bash
-# Run linting, formatting check, and type checking
-ruff check ontokit/
-ruff format --check ontokit/
-mypy ontokit/
+uv run pre-commit run --all-files
 ```
 
 ## Running Tests
@@ -64,31 +84,27 @@ mypy ontokit/
 ### All Tests
 
 ```bash
-pytest
+make test
+# or manually:
+uv run pytest tests/ -v --cov=ontokit
 ```
 
-### With Coverage
+### With Coverage Report
 
 ```bash
-pytest --cov=ontokit --cov-report=term-missing
+uv run pytest tests/ --cov=ontokit --cov-report=term-missing
 ```
 
 ### Specific Test File
 
 ```bash
-pytest tests/test_projects.py
+uv run pytest tests/unit/test_health.py -v
 ```
 
-### Specific Test Function
+### Tests Matching a Pattern
 
 ```bash
-pytest tests/test_projects.py::test_create_project
-```
-
-### Verbose Output
-
-```bash
-pytest -v
+uv run pytest tests/ -k "test_name" -v
 ```
 
 ## Project Structure
@@ -122,9 +138,11 @@ ontokit-api/
 │   └── setup-zitadel.sh       # Zitadel setup script
 ├── .env                       # Environment variables (not in git)
 ├── .env.example
+├── .pre-commit-config.yaml    # Pre-commit hooks (ruff, mypy)
 ├── alembic.ini
 ├── compose.yaml               # Docker Compose (full stack)
 ├── compose.prod.yaml          # Docker Compose (infrastructure only)
+├── Makefile                   # Common dev tasks (setup, lint, test)
 └── pyproject.toml             # Project configuration
 ```
 
@@ -200,7 +218,7 @@ logger.debug("Detailed debug info")
 
 ### Using debugpy (VS Code)
 
-1. Install debugpy: `pip install debugpy`
+1. Install debugpy: `uv pip install debugpy`
 2. Add to your VS Code launch.json:
 ```json
 {
@@ -259,10 +277,10 @@ alembic upgrade head
 
 ```bash
 # Update all dependencies
-pip install -U -e ".[dev]"
+uv sync --extra dev
 
 # Update specific package
-pip install -U fastapi
+uv add fastapi --upgrade
 ```
 
 ## Next Steps
